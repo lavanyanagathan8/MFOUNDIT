@@ -47,12 +47,21 @@ This code is valid for 5 minutes.
 
 # DATABASE CONNECTION
 def get_db_connection():
-    return mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST", "localhost"),
-        user=os.getenv("MYSQL_USER"),
-        password=os.getenv("MYSQL_PASSWORD"),
-        database=os.getenv("MYSQL_DATABASE", "foundit_db")
-    )
+    db_config = {
+        "host": os.getenv("MYSQL_HOST", "localhost"),
+        "user": os.getenv("MYSQL_USER"),
+        "password": os.getenv("MYSQL_PASSWORD"),
+        "database": os.getenv("MYSQL_DATABASE", "foundit_db")
+    }
+
+    ssl_ca = os.getenv("MYSQL_SSL_CA")
+
+    if ssl_ca:
+        db_config["ssl_ca"] = ssl_ca
+        db_config["ssl_verify_cert"] = True
+        db_config["ssl_verify_identity"] = True
+
+    return mysql.connector.connect(**db_config)
 # CREATE MATCH NOTIFICATIONS
 def create_match_notifications(cursor, new_item_id, user_id,
                                 item_name, category, location,
