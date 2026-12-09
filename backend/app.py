@@ -48,10 +48,10 @@ This code is valid for 5 minutes.
 # DATABASE CONNECTION
 def get_db_connection():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="Lavu1234#",
-        database="foundit_db"
+        host=os.getenv("MYSQL_HOST", "localhost"),
+        user=os.getenv("MYSQL_USER"),
+        password=os.getenv("MYSQL_PASSWORD"),
+        database=os.getenv("MYSQL_DATABASE", "foundit_db")
     )
 # CREATE MATCH NOTIFICATIONS
 def create_match_notifications(cursor, new_item_id, user_id,
