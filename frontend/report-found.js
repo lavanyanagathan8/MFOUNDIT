@@ -33,7 +33,7 @@ form.addEventListener("submit", async function(event) {
     }
 
     try {
-        const response = await fetch("https://mfoundit.onrender.com/login", {
+        const response = await fetch("https://mfoundit.onrender.com", {
             method: "POST",
             body: formData
         });
