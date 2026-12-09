@@ -18,7 +18,7 @@ const locationAliases = {
 // Load items from Flask backend
 async function loadItems() {
     try {
-        const response = await fetch("http://127.0.0.1:5000/items");
+        const response = await fetch("https://mfoundit.onrender.com/item")
 
         if (!response.ok) {
             throw new Error("Unable to fetch items");
