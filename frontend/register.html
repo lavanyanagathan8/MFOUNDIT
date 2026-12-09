@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Register</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="register-body">
+<section class="register-page">
+
+    <div class="register-left">
+        <p class="register-brand">F<span>.</span> FOUNDIT</p>
+
+        <div class="register-intro">
+            <p class="register-tagline">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h1>Every lost item<br>has a way <em>back.</em></h1>
+            <p class="register-description">
+                A connected campus community making
+                lost belongings easier to find and return.
+            </p>
+        </div>
+
+        <p class="register-footer">FOUNDIT · CAMPUS LOST & FOUND</p>
+    </div>
+
+    <div class="register-right">
+        <div class="register-card">
+            <p class="register-tagline">WELCOME TO FOUNDIT</p>
+            <h2>Create Your Account</h2>
+            <p class="form-subtitle">Join your campus community.</p>
+
+            <form id="registerForm">
+                <input type="text" id="name"
+                    placeholder="Full Name" required>
+
+                <input type="email" id="email"
+                    placeholder="College Email" required>
+
+                <input type="text" id="studentId"
+                    placeholder="Student / Staff ID" required>
+
+                <select id="role" required>
+                    <option value="">Select Role</option>
+                    <option value="student">Student</option>
+                    <option value="staff">Staff</option>
+                </select>
+
+                <input type="password" id="password"
+                    placeholder="Password" required>
+
+                <button type="submit">Create Account →</button>
+            </form>
+            <p id="message"></p>
+
+            <p class="login-text">
+                Already have an account?
+                <a href="login.html">Log in</a>
+            </p>
+        </div>
+    </div>
+
+</section>
+<script src="register.js"></script>
+</body>
+</html>

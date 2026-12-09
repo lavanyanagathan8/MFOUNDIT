@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Confirmations | FOUNDIT</title>
+    <link rel="stylesheet" href="style.css?v=3">
+</head>
+
+<body class="returns-layout">
+
+    <aside class="returns-sidebar">
+        <div class="returns-brand">FOUNDIT<span>.</span></div>
+        <p class="returns-sidebar-label">CAMPUS MENU</p>
+
+        <nav class="returns-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="report-lost.html">Report Lost</a>
+            <a href="report-found.html">Report Found</a>
+            <a href="items.html">Browse Items</a>
+            <a href="my-claims.html">My Claims</a>
+            <a href="returns.html" class="active">Return Confirmations</a>
+        </nav>
+
+        <div class="returns-sidebar-bottom">
+            <a href="index.html">Home</a>
+            <a href="#" onclick="sessionStorage.clear(); window.location.href='login.html'; return false;">Logout</a>
+        </div>
+    </aside>
+
+    <main class="returns-main">
+
+        <header class="returns-topbar">
+            <div>
+                <p class="returns-eyebrow">FOUNDIT · HANDOVER TRACKER</p>
+                <h1>Return Confirmations</h1>
+                <p>Track and confirm the handover or receipt of your items.</p>
+            </div>
+            <a href="dashboard.html" class="returns-back-link">← Dashboard</a>
+        </header>
+
+        <section class="returns-info">
+            <div class="returns-info-icon">↔</div>
+            <div>
+                <h3>Complete your handover</h3>
+                <p>Both the finder and the owner must confirm the return to complete the process.</p>
+            </div>
+        </section>
+
+        <section class="returns-records">
+            <div class="returns-section-heading">
+                <div>
+                    <h2>Your Return Records</h2>
+                    <p>View the status of your item handovers.</p>
+                </div>
+            </div>
+
+            <div id="returnsContainer">
+                Loading return records...
+            </div>
+        </section>
+
+        <footer class="returns-footer">
+            FOUNDIT · Making campus reunions easier.
+        </footer>
+
+    </main>
+
+    <script src="returns.js"></script>
+</body>
+</html>

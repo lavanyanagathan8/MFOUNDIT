@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+        <div class="admin-brand">FOUNDIT<span>.</span></div>
+        <p class="sidebar-label">WORKSPACE</p>
+
+        <nav class="admin-nav">
+            <a href="#overview" class="active">▦ <span>Overview</span></a>
+            <a href="#hotspots">⌖ <span>Campus Analytics</span></a>
+            <a href="#claims">✓ <span>Pending Claims</span></a>
+            <a href="#reports">▤ <span>Manage Reports</span></a>
+            <a href="#students">♙ <span>Students</span></a>
+            <a href="#addAdmin">＋ <span>Add Admin</span></a>
+            <a href="#contactMessages">✉ <span>Contact Messages</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="dashboard.html">← Student Dashboard</a>
+            <a href="index.html">⌂ Home</a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="admin-main">
+
+        <!-- TOP HEADER -->
+        <header class="admin-topbar">
+            <div>
+                <p class="admin-eyebrow">FOUNDIT / MANAGEMENT</p>
+                <h1>Welcome, Administrator</h1>
+                <p>Here's what's happening across your campus.</p>
+            </div>
+
+            <div class="admin-profile">
+                <span class="admin-avatar">A</span>
+                <span>Administrator</span>
+            </div>
+        </header>
+
+        <div class="admin-content">
+
+            <!-- OVERVIEW -->
+            <section id="overview" class="admin-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Overview</h2>
+                        <p>A quick summary of campus activity.</p>
+                    </div>
+                </div>
+
+                <div class="admin-stats">
+                    <div class="stat-card total-stat">
+                        <span class="stat-icon">▤</span>
+                        <p>Total Reports</p>
+                        <h3 id="totalReports">0</h3>
+                    </div>
+
+                    <div class="stat-card lost-stat">
+                        <span class="stat-icon">⌕</span>
+                        <p>Lost Items</p>
+                        <h3 id="lostReports">0</h3>
+                    </div>
+
+                    <div class="stat-card found-stat">
+                        <span class="stat-icon">✓</span>
+                        <p>Found Items</p>
+                        <h3 id="foundReports">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ANALYTICS -->
+            <section class="admin-section" id="hotspots">
+                <div class="section-heading">
+                    <div>
+                        <h2>Campus Analytics</h2>
+                        <p>Understand lost and found activity across campus.</p>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <div class="analytics-card">
+                        <h3>Lost vs Found Reports</h3>
+                        <canvas id="reportChart"></canvas>
+                    </div>
+
+                    <div class="analytics-card">
+                        <h3>Campus Hotspots</h3>
+                        <canvas id="hotspotChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CLAIMS -->
+            <section class="admin-section" id="claims">
+                <div class="section-heading">
+                    <div>
+                        <h2>Pending Claims</h2>
+                        <p>Review student requests and verify ownership.</p>
+                    </div>
+                </div>
+
+                <div class="admin-panel" id="claimsContainer">
+                    <p>Loading claims...</p>
+                </div>
+            </section>
+
+            <!-- REPORTS -->
+            <section class="admin-section" id="reports">
+                <div class="section-heading">
+                    <div>
+                        <h2>Manage Reports</h2>
+                        <p>Monitor all reported lost and found items.</p>
+                    </div>
+                </div>
+
+                <div class="admin-panel" id="reportsContainer">
+                    <p>Reports will appear here.</p>
+                </div>
+            </section>
+
+            <!-- STUDENTS -->
+            <section class="admin-section" id="students">
+                <div class="section-heading">
+                    <div>
+                        <h2>Student Management</h2>
+                        <p>View and manage registered accounts.</p>
+                    </div>
+                </div>
+
+                <div class="admin-panel" id="usersContainer">
+                    <p>Student details will appear here.</p>
+                </div>
+            </section>
+
+            <!-- ADD ADMIN -->
+            <section class="admin-section" id="addAdmin">
+                <div class="section-heading">
+                    <div>
+                        <h2>Add Administrator</h2>
+                        <p>Create an account for a trusted administrator.</p>
+                    </div>
+                </div>
+
+                <div class="admin-panel admin-form-panel">
+                    <form id="addAdminForm">
+                        <label for="adminName">Full Name</label>
+                        <input type="text" id="adminName" required>
+
+                        <label for="adminEmail">Email</label>
+                        <input type="email" id="adminEmail" required>
+
+                        <label for="adminStudentId">Student / Staff ID</label>
+                        <input type="text" id="adminStudentId" required>
+
+                        <label for="adminPassword">Password</label>
+                        <input type="password" id="adminPassword" required>
+
+                        <button type="submit">Create Admin Account</button>
+                        <p id="adminMessage"></p>
+                    </form>
+                </div>
+            </section>
+
+            <!-- CONTACT MESSAGES -->
+            <section class="admin-section" id="contactMessages">
+                <div class="section-heading">
+                    <div>
+                        <h2>Contact Messages</h2>
+                        <p>Messages received from students and staff.</p>
+                    </div>
+                </div>
+
+                <div class="admin-panel" id="contactMessagesContainer">
+                    <p>Loading contact messages...</p>
+                </div>
+            </section>
+
+        </div>
+
+        <footer class="admin-footer">
+            FOUNDIT · Campus Lost & Found Management
+        </footer>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="admin.js"></script>
+
+</body>
+</html>

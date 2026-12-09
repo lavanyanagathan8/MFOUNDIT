@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | My Claims</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="claims-layout">
+
+<aside class="claims-sidebar">
+    <div class="claims-brand">FOUNDIT<span>.</span></div>
+
+    <p class="claims-sidebar-label">CAMPUS MENU</p>
+
+    <nav class="claims-nav">
+        <a href="dashboard.html">⌂ &nbsp; Dashboard</a>
+        <a href="report-lost.html">⌕ &nbsp; Report Lost</a>
+        <a href="report-found.html">✦ &nbsp; Report Found</a>
+        <a href="items.html">▦ &nbsp; Browse Items</a>
+        <a href="my-claims.html" class="active">↗ &nbsp; My Claims</a>
+        <a href="returns.html">✓ &nbsp; Return Confirmations</a>
+    </nav>
+
+    <div class="claims-sidebar-bottom">
+        <a href="index.html">← Back to Home</a>
+        <a href="login.html">↪ Logout</a>
+    </div>
+</aside>
+
+<main class="claims-main">
+
+    <header class="claims-topbar">
+        <div>
+            <p class="claims-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h1>My Claims</h1>
+            <p>Track the status of your item claims.</p>
+        </div>
+
+        <a href="dashboard.html" class="claims-back-link">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <section class="claims-summary">
+        <div class="claims-summary-card">
+            <span class="claims-summary-icon">▣</span>
+            <div>
+                <p>Total Claims</p>
+                <h2 id="totalClaims">—</h2>
+            </div>
+        </div>
+
+        <div class="claims-summary-card">
+            <span class="claims-summary-icon">◷</span>
+            <div>
+                <p>Pending</p>
+                <h2 id="pendingClaims">—</h2>
+            </div>
+        </div>
+
+        <div class="claims-summary-card">
+            <span class="claims-summary-icon">✓</span>
+            <div>
+                <p>Resolved</p>
+                <h2 id="resolvedClaims">—</h2>
+            </div>
+        </div>
+    </section>
+
+    <section class="claims-list-section">
+        <div class="claims-list-heading">
+            <div>
+                <p class="claims-eyebrow">YOUR ACTIVITY</p>
+                <h2>Claim History</h2>
+            </div>
+            <a href="items.html">Browse More Items →</a>
+        </div>
+
+        <div id="claimsContainer" class="items-grid">
+            <p>Loading your claims...</p>
+        </div>
+    </section>
+
+    <section class="claims-help">
+        <div class="claims-help-icon">♧</div>
+        <div>
+            <h3>Need help?</h3>
+            <p>Keep track of your claims and their latest status.</p>
+        </div>
+        <a href="dashboard.html">Back to Dashboard →</a>
+    </section>
+
+    <footer class="claims-footer">
+        FOUNDIT · CAMPUS LOST & FOUND
+    </footer>
+
+</main>
+
+<script src="my-claims.js?v=2"></script>
+
+</body>
+</html>

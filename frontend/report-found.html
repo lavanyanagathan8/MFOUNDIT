@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Report Found Item</title>
+    <link rel="stylesheet" href="style.css?v=4">
+</head>
+
+<body class="found-report-layout">
+
+    <aside class="found-sidebar">
+        <div class="found-brand">FOUNDIT<span>.</span></div>
+        <p class="found-sidebar-label">CAMPUS MENU</p>
+
+        <nav class="found-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="report-lost.html">Report Lost</a>
+            <a href="report-found.html" class="active">Report Found</a>
+            <a href="items.html">Browse Items</a>
+            <a href="my-claims.html">My Claims</a>
+            <a href="returns.html">Return Confirmations</a>
+        </nav>
+
+        <div class="found-sidebar-bottom">
+            <a href="index.html">Home</a>
+            <a href="login.html" onclick="sessionStorage.clear()">Logout</a>
+        </div>
+    </aside>
+
+    <main class="found-main">
+
+        <header class="found-topbar">
+            <div>
+                <p class="found-eyebrow">FOUNDIT · FOUND ITEM REPORT</p>
+                <h1>Found something?</h1>
+                <p>Help someone reconnect with their lost belongings.</p>
+            </div>
+            <a href="dashboard.html" class="found-back-link">← Dashboard</a>
+        </header>
+
+        <section class="found-form-section">
+
+            <div class="found-form-heading">
+                <h2>Found Item Details</h2>
+                <p>Share accurate information so the rightful owner can identify their item.</p>
+            </div>
+
+            <form id="foundForm">
+
+                <label for="itemName">Item Name</label>
+                <input type="text" id="itemName"
+                       placeholder="e.g. Blue water bottle" required>
+
+                <label for="category">Category</label>
+                <select id="category" required>
+                    <option value="">Select category</option>
+                    <option>Electronics</option>
+                    <option>Books & Notes</option>
+                    <option>Accessories</option>
+                    <option>Clothing</option>
+                    <option>Personal Items</option>
+                    <option>Other</option>
+                </select>
+
+                <label for="description">Description</label>
+                <textarea id="description"
+                          placeholder="Describe the item..."
+                          required></textarea>
+
+                <label for="location">Found Location</label>
+                <select id="location" required>
+                    <option value="">Select campus location</option>
+                    <option>Academic Block</option>
+                    <option>Library</option>
+                    <option>Computer Labs</option>
+                    <option>Canteen</option>
+                    <option>Auditorium</option>
+                    <option>Parking Area</option>
+                    <option>Playground</option>
+                </select>
+
+                <label for="itemDate">Date Found</label>
+                <input type="date" id="itemDate" required>
+
+                <label for="photo">Upload Item Photo</label>
+                <input type="file" id="photo" accept="image/*">
+
+                <button type="submit">Submit Found Report →</button>
+
+                <p id="message"></p>
+
+            </form>
+        </section>
+
+        <footer class="found-footer">
+            FOUNDIT · A small find can make someone's day.
+        </footer>
+
+    </main>
+
+    <script src="report-found.js"></script>
+</body>
+</html>
