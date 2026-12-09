@@ -1,0 +1,539 @@
+
+let reportChart = null;
+let hotspotChart = null;
+const userId = sessionStorage.getItem("user_id");
+const userRole = sessionStorage.getItem("user_role");
+
+const API = "http://127.0.0.1:5000";
+
+function showMessage(message, type = "success") {
+    let box = document.getElementById("adminStatusMessage");
+
+    if (!box) {
+        box = document.createElement("p");
+        box.id = "adminStatusMessage";
+        box.style.cssText =
+            "position:fixed;top:18px;right:20px;z-index:9999;padding:12px 18px;border-radius:8px;background:#173F35;color:white;max-width:320px;box-shadow:0 4px 14px #0002;";
+        document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.background = type === "error" ? "#A94442" : "#173F35";
+}
+
+function isAdmin() {
+    return Boolean(userId && userRole &&
+        userRole.toLowerCase() === "admin");
+}
+
+if (!userId) {
+    window.location.href = "login.html";
+} else if (!isAdmin()) {
+    window.location.href = "dashboard.html";
+}
+
+// Two-click confirmation inside the page
+function askInlineConfirmation(button, message, action) {
+    if (button.dataset.confirming === "true") {
+        button.dataset.confirming = "false";
+        action();
+        return;
+    }
+
+    button.dataset.confirming = "true";
+    const originalText = button.textContent;
+    button.textContent = "Confirm? Click again";
+
+    showMessage(message, "error");
+
+    button.addEventListener("blur", function resetButton() {
+        button.dataset.confirming = "false";
+        button.textContent = originalText;
+        button.removeEventListener("blur", resetButton);
+    }, { once: true });
+}
+
+async function loadAdminStats() {
+    try {
+        const response = await fetch(
+            `${API}/admin/stats?user_id=${userId}`
+        );
+
+        if (!response.ok) throw new Error();
+
+        const data = await response.json();
+
+        document.getElementById("totalReports").textContent = data.total;
+        document.getElementById("lostReports").textContent = data.lost;
+        document.getElementById("foundReports").textContent = data.found;
+
+        const ctx = document.getElementById("reportChart");
+
+        if (ctx) {
+            if (reportChart) reportChart.destroy();
+
+            reportChart = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: ["Lost Reports", "Found Reports"],
+                    datasets: [{
+                        data: [Number(data.lost), Number(data.found)],
+                        backgroundColor: ["#E6A17E", "#173F35"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom"
+                        }
+                    }
+                }
+            });
+        }
+
+    } catch (error) {
+        console.error(error);
+        showMessage("Could not load admin statistics.", "error");
+    }
+}
+
+// PENDING CLAIMS
+async function loadPendingClaims() {
+    const container = document.getElementById("claimsContainer");
+    if (!container) return;
+
+    try {
+        const response = await fetch(
+            `${API}/admin/claims?user_id=${userId}`
+        );
+
+        if (!response.ok) throw new Error();
+
+        const claims = await response.json();
+        container.innerHTML = "";
+
+        if (claims.length === 0) {
+            container.textContent = "No pending claims.";
+            return;
+        }
+
+        claims.forEach(claim => {
+            const card = document.createElement("div");
+            card.className = "admin-card";
+
+            const title = document.createElement("h3");
+            title.textContent = claim.item_name;
+
+            const student = document.createElement("p");
+            student.textContent = "Student: " + claim.student_name;
+
+            const details = document.createElement("p");
+            details.textContent = "Claim Details: " + claim.claim_details;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + claim.status;
+
+            const approve = document.createElement("button");
+            approve.textContent = "Approve";
+            approve.onclick = () => updateClaim(claim.claim_id, "approved");
+
+            const reject = document.createElement("button");
+            reject.textContent = "Reject";
+            reject.onclick = () => updateClaim(claim.claim_id, "rejected");
+
+            card.append(title, student, details, status, approve, reject);
+            container.appendChild(card);
+        });
+    } catch (error) {
+        console.error(error);
+        container.textContent = "Could not load pending claims.";
+    }
+}
+
+async function updateClaim(claimId, status) {
+    try {
+        const response = await fetch(
+            `${API}/admin/claims/${claimId}`,
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: userId, status })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || "Unable to update claim.", "error");
+            return;
+        }
+
+        showMessage(result.message || "Claim updated successfully.");
+        loadPendingClaims();
+        loadAdminStats();
+    } catch (error) {
+        console.error(error);
+        showMessage("Something went wrong.", "error");
+    }
+}
+
+// REPORT MANAGEMENT
+async function loadAdminReports() {
+    const container = document.getElementById("reportsContainer");
+    if (!container) return;
+
+    try {
+        const response = await fetch(
+            `${API}/admin/reports?user_id=${userId}`
+        );
+
+        if (!response.ok) throw new Error();
+
+        const reports = await response.json();
+        container.innerHTML = "";
+
+        if (reports.length === 0) {
+            container.textContent = "No reports available.";
+            return;
+        }
+
+        reports.forEach(report => {
+            const card = document.createElement("div");
+            card.className = "admin-card";
+
+            const title = document.createElement("h3");
+            title.textContent = report.item_name;
+
+            const type = document.createElement("p");
+            type.textContent = "Type: " + report.item_type;
+
+            const location = document.createElement("p");
+            location.textContent = "Location: " + report.location;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + report.status;
+
+            card.append(title, type, location, status);
+
+            if (report.image) {
+                const photo = document.createElement("img");
+                photo.src = `${API}/${report.image}`;
+                photo.alt = report.item_name;
+                photo.style.cssText =
+                    "width:250px;height:180px;object-fit:contain;background:#F5F3EC;border-radius:8px;display:block;margin-top:12px;";
+                card.appendChild(photo);
+            }
+
+            if (report.status !== "returned") {
+                const returnBtn = document.createElement("button");
+                returnBtn.textContent = "Mark as Returned";
+
+                returnBtn.onclick = () =>
+                    updateReport(report.item_id, "return");
+
+                card.appendChild(returnBtn);
+            }
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Remove Report";
+
+            deleteBtn.onclick = () => askInlineConfirmation(
+                deleteBtn,
+                "Click again to permanently remove this report.",
+                () => updateReport(report.item_id, "delete")
+            );
+
+            card.appendChild(deleteBtn);
+            container.appendChild(card);
+        });
+    } catch (error) {
+        console.error(error);
+        container.textContent = "Could not load reports.";
+    }
+}
+
+async function updateReport(itemId, action) {
+    try {
+        const response = await fetch(
+            `${API}/admin/reports/${itemId}`,
+            {
+                method: action === "return" ? "PUT" : "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: userId })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || "Unable to update report.", "error");
+            return;
+        }
+
+        showMessage(result.message || "Report updated.");
+        loadAdminReports();
+        loadAdminStats();
+    } catch (error) {
+        console.error(error);
+        showMessage("Could not complete the report action.", "error");
+    }
+}
+
+// STUDENT MANAGEMENT
+let allStudents = [];
+
+async function loadStudents() {
+    const container = document.getElementById("usersContainer");
+    if (!container) return;
+
+    container.textContent = "Loading students...";
+
+    try {
+        const response = await fetch(
+            `${API}/admin/users?user_id=${userId}`
+        );
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load students");
+
+        allStudents = data;
+
+        container.innerHTML = `
+            <input
+                type="text"
+                id="studentSearch"
+                placeholder="Search by name, email or student ID..."
+                style="width:100%;padding:12px;margin-bottom:20px;border:1px solid #D8DCD5;border-radius:6px;"
+            >
+            <div id="studentList"></div>
+        `;
+
+        document.getElementById("studentSearch").addEventListener(
+            "input",
+            function () {
+                displayStudents(this.value);
+            }
+        );
+
+        displayStudents("");
+    } catch (error) {
+        console.error(error);
+        container.textContent = error.message;
+    }
+}
+
+function displayStudents(searchText) {
+    const list = document.getElementById("studentList");
+    if (!list) return;
+
+    const search = searchText.toLowerCase();
+    list.innerHTML = "";
+
+    const filtered = allStudents.filter(student =>
+        (student.name || "").toLowerCase().includes(search) ||
+        (student.email || "").toLowerCase().includes(search) ||
+        String(student.student_id || "").toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) {
+        list.textContent = "No matching students found.";
+        return;
+    }
+
+    filtered.forEach(student => {
+        const card = document.createElement("div");
+        card.className = "admin-card";
+        card.style.marginBottom = "15px";
+
+        const title = document.createElement("h3");
+        title.textContent = student.name;
+
+        const role = document.createElement("p");
+        role.textContent = "Role: " + student.role;
+
+        const details = document.createElement("div");
+        details.style.display = "none";
+
+        const email = document.createElement("p");
+        email.textContent = "Email: " + student.email;
+
+        const studentId = document.createElement("p");
+        studentId.textContent = "Student ID: " + student.student_id;
+
+        const registered = document.createElement("p");
+        registered.textContent =
+            "Registered: " + new Date(student.created_at).toLocaleDateString();
+
+        details.append(email, studentId, registered);
+
+        const viewBtn = document.createElement("button");
+        viewBtn.textContent = "View Details";
+
+        viewBtn.onclick = () => {
+            details.style.display =
+                details.style.display === "none" ? "block" : "none";
+            viewBtn.textContent =
+                details.style.display === "none" ? "View Details" : "Hide Details";
+        };
+
+        card.append(title, role, viewBtn, details);
+
+        if ((student.role || "").toLowerCase() !== "admin") {
+            const removeBtn = document.createElement("button");
+            removeBtn.textContent = "Remove Student";
+
+            removeBtn.onclick = () => askInlineConfirmation(
+                removeBtn,
+                "Click again to remove this student account.",
+                () => removeStudent(student.user_id)
+            );
+
+            card.appendChild(removeBtn);
+        }
+
+        list.appendChild(card);
+    });
+}
+
+async function removeStudent(studentId) {
+    try {
+        const response = await fetch(
+            `${API}/admin/users/${studentId}`,
+            {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: userId })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || "Could not remove student.", "error");
+            return;
+        }
+
+        showMessage(result.message || "Student removed.");
+        loadStudents();
+    } catch (error) {
+        console.error(error);
+        showMessage("Could not remove student.", "error");
+    }
+}
+
+// CAMPUS HOTSPOT ANALYTICS
+async function loadHotspots() {
+    try {
+        const response = await fetch(
+            `${API}/admin/hotspots?user_id=${userId}`
+        );
+
+        if (!response.ok) throw new Error();
+
+        const hotspots = await response.json();
+
+        const ctx = document.getElementById("hotspotChart");
+
+        if (!ctx) return;
+
+        if (hotspotChart) hotspotChart.destroy();
+
+        hotspotChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: hotspots.map(place => place.location),
+                datasets: [{
+                    label: "Total Reports",
+                    data: hotspots.map(place => Number(place.total)),
+                    backgroundColor: "#E6A17E",
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+        showMessage("Unable to load campus analytics.", "error");
+    }
+}
+
+// CONTACT MESSAGES
+async function loadContactMessages() {
+    const container = document.getElementById("contactMessagesContainer");
+    if (!container) return;
+
+    container.textContent = "Loading contact messages...";
+
+    try {
+        const response = await fetch(
+            `${API}/admin/contact-messages?user_id=${userId}`
+        );
+
+        const messages = await response.json();
+
+        if (!response.ok) {
+            throw new Error(messages.error || "Unable to load messages");
+        }
+
+        container.innerHTML = "";
+
+        if (messages.length === 0) {
+            container.textContent = "No contact messages received yet.";
+            return;
+        }
+
+        messages.forEach(message => {
+            const card = document.createElement("div");
+            card.className = "admin-card contact-message-card";
+
+            const name = document.createElement("h3");
+            name.textContent = message.name;
+
+            const email = document.createElement("p");
+            email.textContent = "Email: " + message.email;
+
+            const content = document.createElement("p");
+            content.textContent = message.message;
+
+            const date = document.createElement("small");
+            date.textContent =
+                "Received: " + new Date(message.created_at).toLocaleString();
+
+            card.append(name, email, content, date);
+            container.appendChild(card);
+        });
+    } catch (error) {
+        console.error(error);
+        container.textContent = "Could not load contact messages.";
+    }
+}
+
+// LOAD ALL ADMIN DATA
+if (isAdmin()) {
+    loadAdminStats();
+    loadPendingClaims();
+    loadAdminReports();
+    loadStudents();
+    loadHotspots();
+    loadContactMessages();
+}

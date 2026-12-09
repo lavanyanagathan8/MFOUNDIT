@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="register-body">
+
+<section class="register-page">
+
+    <div class="register-left">
+        <a href="index.html" class="register-brand">F<span>.</span> FOUNDIT</a>
+
+        <div class="register-intro">
+            <p class="register-tagline">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h1>Welcome<br><em>back.</em></h1>
+            <p class="register-description">
+                Your campus community is just one login away.
+            </p>
+
+            <div class="register-art">
+                <div class="art-ring"></div>
+                <div class="art-symbol">⌕</div>
+                <span>FOUND TOGETHER</span>
+            </div>
+        </div>
+
+        <p class="register-footer">FOUNDIT · CAMPUS LOST & FOUND</p>
+    </div>
+
+    <div class="register-right">
+        <div class="register-card">
+            <p class="register-tagline">WELCOME BACK</p>
+            <h2>Log In</h2>
+            <p class="form-subtitle">Continue to your FOUNDIT account.</p>
+
+            <form id="loginForm">
+                <div class="form-field">
+                    <label for="email">College Email</label>
+                    <input type="email" id="email"
+                           placeholder="Enter your college email"
+                           autocomplete="username" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password"
+                           placeholder="Enter your password" 
+                           autocomplete="current-password" required>
+                </div>
+
+                <button type="submit">Log In <span>→</span></button>
+            </form>
+            <a href="forgot-password.html" class="forgot-password">
+    Forgot Password?
+</a>
+
+            <p id="message"></p>
+
+            <p class="login-text">
+                Don't have an account?
+                <a href="register.html">Register</a>
+            </p>
+        </div>
+    </div>
+
+</section>
+<script src="login.js"></script>
+</body>
+</html>

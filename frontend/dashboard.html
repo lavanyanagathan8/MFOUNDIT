@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Student Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="student-layout">
+
+<aside class="student-sidebar">
+    <div class="student-brand">FOUNDIT<span>.</span></div>
+    <p class="sidebar-label">STUDENT MENU</p>
+
+    <nav class="student-nav">
+        <a href="dashboard.html" class="active">⌂ &nbsp; Dashboard</a>
+        <a href="report-lost.html">⌕ &nbsp; Report Lost</a>
+        <a href="report-found.html">✦ &nbsp; Report Found</a>
+        <a href="items.html">▦ &nbsp; Browse Items</a>
+        <a href="my-claims.html">↗ &nbsp; My Claims</a>
+        <a href="returns.html">✓ &nbsp; Return Confirmations</a>
+    </nav>
+
+    <div class="student-sidebar-bottom">
+        <a href="index.html">← Back to Home</a>
+        <a href="login.html">↪ Logout</a>
+    </div>
+</aside>
+
+<main class="student-main">
+
+    <header class="student-topbar">
+        <div>
+            <p class="student-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h2>Student Dashboard</h2>
+        </div>
+        <div class="student-profile">STUDENT</div>
+    </header>
+
+    <section class="student-welcome">
+        <div>
+            <p class="welcome-label">WELCOME TO FOUNDIT</p>
+            <h1>Lost something?<br>Let's find its way home.</h1>
+            <p>Your campus community is here to help.</p>
+            <a href="items.html" class="welcome-button">Explore Items →</a>
+        </div>
+        <div class="welcome-symbol">⌕</div>
+    </section>
+
+    <section class="student-section">
+        <div class="student-section-heading">
+            <div>
+                <p class="student-eyebrow">QUICK ACCESS</p>
+                <h2>What would you like to do?</h2>
+            </div>
+        </div>
+
+        <div class="student-action-grid">
+
+            <div class="student-action-card">
+                <div class="student-action-icon">⌕</div>
+                <h3>Report Lost Item</h3>
+                <p>Lost something on campus? Submit a report.</p>
+                <a href="report-lost.html">Report Lost →</a>
+            </div>
+
+            <div class="student-action-card">
+                <div class="student-action-icon">✦</div>
+                <h3>Report Found Item</h3>
+                <p>Found an item? Help its owner find it.</p>
+                <a href="report-found.html">Report Found →</a>
+            </div>
+
+            <div class="student-action-card">
+                <div class="student-action-icon">▦</div>
+                <h3>Browse Items</h3>
+                <p>Explore reported items from around campus.</p>
+                <a href="items.html">View Items →</a>
+            </div>
+
+            <div class="student-action-card">
+                <div class="student-action-icon">↗</div>
+                <h3>My Claims</h3>
+                <p>Keep track of your submitted claims.</p>
+                <a href="my-claims.html">Track Claims →</a>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="student-return-card">
+        <div class="student-return-icon">✓</div>
+        <div>
+            <p class="student-eyebrow">ITEM HANDOVER</p>
+            <h2>Return Confirmations</h2>
+            <p>Confirm the handover or receipt of your item.</p>
+        </div>
+        <a href="returns.html">Confirm Return →</a>
+    </section>
+
+    <section class="student-notifications">
+        <div class="notification-heading">
+            <div>
+                <p class="student-eyebrow">STAY UPDATED</p>
+                <h2>Notifications</h2>
+                <p>Updates about possible matches for your items.</p>
+            </div>
+            <span class="notification-bell">♧</span>
+        </div>
+
+        <div id="notificationsContainer">
+            Loading notifications...
+        </div>
+    </section>
+
+    <footer class="student-footer">
+        FOUNDIT · CAMPUS LOST & FOUND
+    </footer>
+
+</main>
+
+<script>
+const userId = sessionStorage.getItem("user_id");
+const container = document.getElementById("notificationsContainer");
+
+async function loadNotifications() {
+    if (!userId) {
+        container.textContent = "Please log in to view notifications.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://127.0.0.1:5000/notifications/${userId}`
+        );
+
+        const notifications = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Failed to load notifications");
+        }
+
+        if (notifications.length === 0) {
+            container.textContent = "No new notifications.";
+            return;
+        }
+
+        container.innerHTML = notifications.map(n => `
+            <div class="student-notification-item">
+                <span class="notification-dot"
+                    style="display:${Number(n.is_read) ? "none" : "inline-block"}">
+                </span>
+
+                <p>${escapeHTML(n.message)}</p>
+
+                ${Number(n.is_read) === 0 ? `
+                    <button class="mark-read-btn"
+                        data-id="${n.notification_id}">
+                        Mark as Read
+                    </button>
+                ` : `
+                    <span class="read-label">Read</span>
+                `}
+            </div>
+        `).join("");
+
+    } catch (error) {
+        container.textContent = "Unable to load notifications.";
+        console.error("Notification error:", error);
+    }
+}
+
+function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+container.addEventListener("click", async function(event) {
+    const button = event.target.closest(".mark-read-btn");
+
+    if (!button) return;
+
+    const notificationId = button.dataset.id;
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch(
+            `http://127.0.0.1:5000/notifications/${notificationId}/read`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ user_id: userId })
+            }
+        );
+
+        if (response.ok) {
+            await loadNotifications();
+        } else {
+            button.disabled = false;
+            alert("Unable to mark notification as read.");
+        }
+
+    } catch (error) {
+        button.disabled = false;
+        alert("Server connection failed.");
+    }
+});
+
+loadNotifications();
+</script>
+
+</body>
+</html>

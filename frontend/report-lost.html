@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Report Lost Item</title>
+    <link rel="stylesheet" href="style.css?v=4">
+</head>
+
+<body class="lost-report-layout">
+
+    <aside class="lost-sidebar">
+        <div class="lost-brand">FOUNDIT<span>.</span></div>
+        <p class="lost-sidebar-label">CAMPUS MENU</p>
+
+        <nav class="lost-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="report-lost.html" class="active">Report Lost</a>
+            <a href="report-found.html">Report Found</a>
+            <a href="items.html">Browse Items</a>
+            <a href="my-claims.html">My Claims</a>
+            <a href="returns.html">Return Confirmations</a>
+        </nav>
+
+        <div class="lost-sidebar-bottom">
+            <a href="index.html">Home</a>
+            <a href="login.html" onclick="sessionStorage.clear()">Logout</a>
+        </div>
+    </aside>
+
+    <main class="lost-main">
+
+        <header class="lost-topbar">
+            <div>
+                <p class="lost-eyebrow">FOUNDIT · LOST ITEM REPORT</p>
+                <h1>Lost something?</h1>
+                <p>Share the details and help your belongings find their way home.</p>
+            </div>
+            <a href="dashboard.html" class="lost-back-link">← Dashboard</a>
+        </header>
+
+        <section class="lost-form-section">
+
+            <div class="lost-form-heading">
+                <h2>Item Details</h2>
+                <p>Provide accurate information to help others identify your item.</p>
+            </div>
+
+            <form id="lostForm">
+
+                <label for="itemName">Item Name</label>
+                <input
+                    type="text"
+                    id="itemName"
+                    placeholder="e.g. Black wallet"
+                    required
+                >
+
+                <label for="category">Category</label>
+                <select id="category" required>
+                    <option value="">Select category</option>
+                    <option>Electronics</option>
+                    <option>Books & Notes</option>
+                    <option>Accessories</option>
+                    <option>Clothing</option>
+                    <option>Personal Items</option>
+                    <option>Other</option>
+                </select>
+
+                <label for="description">Description</label>
+                <textarea
+                    id="description"
+                    placeholder="Describe your item and its identifying features..."
+                    required
+                ></textarea>
+
+                <label for="location">Lost Location</label>
+                <select id="location" required>
+                    <option value="">Select campus location</option>
+                    <option>Academic Block</option>
+                    <option>Library</option>
+                    <option>Computer Labs</option>
+                    <option>Canteen</option>
+                    <option>Auditorium</option>
+                    <option>Parking Area</option>
+                    <option>Playground</option>
+                </select>
+
+                <label for="dateLost">Date Lost</label>
+                <input type="date" id="dateLost" required>
+
+                <label for="photo">Upload Item Photo</label>
+                <input type="file" id="photo" accept="image/*">
+
+                <button type="submit">Submit Lost Report →</button>
+
+                <p id="message"></p>
+
+            </form>
+        </section>
+
+        <footer class="lost-footer">
+            FOUNDIT · Helping campus belongings find their way home.
+        </footer>
+
+    </main>
+
+    <script src="report-lost.js"></script>
+</body>
+</html>
