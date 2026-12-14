@@ -20,6 +20,7 @@
             <a href="#hotspots">⌖ <span>Campus Analytics</span></a>
             <a href="#claims">✓ <span>Pending Claims</span></a>
             <a href="#reports">▤ <span>Manage Reports</span></a>
+            <a href="#reporterContacts">♙ <span>Reporter Contacts</span></a>
             <a href="#students">♙ <span>Students</span></a>
             <a href="#addAdmin">＋ <span>Add Admin</span></a>
             <a href="#contactMessages">✉ <span>Contact Messages</span></a>
@@ -41,11 +42,36 @@
                 <h1>Welcome, Administrator</h1>
                 <p>Here's what's happening across your campus.</p>
             </div>
+<div class="admin-topbar-actions">
 
-            <div class="admin-profile">
-                <span class="admin-avatar">A</span>
-                <span>Administrator</span>
+    <!-- NOTIFICATION BELL -->
+    <div class="admin-notification-wrapper">
+        <button class="admin-notification-btn" id="notificationToggle"
+                type="button" aria-label="Notifications">
+            🔔
+            <span class="notification-count" id="notificationCount">0</span>
+        </button>
+
+        <!-- NOTIFICATION DROPDOWN -->
+        <div class="admin-notification-popup" id="notificationPopup">
+            <div class="admin-notification-heading">
+                <h3>Notifications</h3>
+                <button type="button" id="closeNotifications">×</button>
             </div>
+
+            <div id="notificationsContainer">
+                <p>Loading notifications...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PROFILE -->
+    <div class="admin-profile">
+        <span class="admin-avatar">A</span>
+        <span>Administrator</span>
+    </div>
+
+</div>
         </header>
 
         <div class="admin-content">
@@ -115,6 +141,19 @@
                     <p>Loading claims...</p>
                 </div>
             </section>
+            <!-- REPORTER CONTACT DETAILS -->
+<section class="admin-section" id="reporterContacts">
+    <div class="section-heading">
+        <div>
+            <h2>Reporter Contact Details</h2>
+            <p>Private contact information for lost and found reporters.</p>
+        </div>
+    </div>
+
+    <div class="admin-panel" id="reporterContactsContainer">
+        <p>Loading reporter contacts...</p>
+    </div>
+</section>
 
             <!-- REPORTS -->
             <section class="admin-section" id="reports">

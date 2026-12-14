@@ -1,6 +1,8 @@
+import time
 import os
 import uuid
 import mysql.connector
+from mysql.connector.pooling import MySQLConnectionPool
 import re
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
@@ -44,24 +46,129 @@ This code is valid for 5 minutes.
     except Exception as e:
         print("Email error:", e)
         return False
+    # ADMIN NOTIFICATION EMAIL
+def send_admin_notification_email(receiver_email, subject, message):
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "FOUNDIT - " + subject
+        msg["From"] = os.getenv("EMAIL_ADDRESS")
+        msg["To"] = receiver_email
+        msg.set_content(message)
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(
+                os.getenv("EMAIL_ADDRESS"),
+                os.getenv("EMAIL_APP_PASSWORD")
+            )
+            smtp.send_message(msg)
+
+        return True
+
+    except Exception as e:
+        print("Admin notification email error:", e)
+        return False
+
+
+# CREATE NOTIFICATIONS FOR ALL ADMINS
+def create_admin_notifications(cursor, item_id, message):
+    cursor.execute("""
+        SELECT user_id, email
+        FROM Users
+        WHERE LOWER(role) = 'admin'
+    """)
+
+    admins = cursor.fetchall()
+    admin_emails = []
+
+    for admin in admins:
+        admin_id = admin["user_id"] if isinstance(admin, dict) else admin[0]
+        admin_email = admin["email"] if isinstance(admin, dict) else admin[1]
+
+        cursor.execute("""
+            INSERT INTO Notifications (user_id, item_id, message)
+            VALUES (%s, %s, %s)
+        """, (admin_id, item_id, message))
+
+        admin_emails.append(admin_email)
+
+    return admin_emails
+
+
+def send_admin_emails(admin_emails, subject, message):
+    for email in admin_emails:
+        send_admin_notification_email(email, subject, message)
+        # SAVE CLAIM STATUS HISTORY
+def record_claim_status(cursor, claim_id, status, description):
+    cursor.execute("""
+        INSERT INTO ClaimStatusHistory
+        (claim_id, status, description)
+        VALUES (%s, %s, %s)
+    """, (claim_id, status, description))
 
 # DATABASE CONNECTION
-def get_db_connection():
+connection_pool = None
+
+def init_pool():
+    global connection_pool
     db_config = {
         "host": os.getenv("MYSQL_HOST", "localhost"),
         "user": os.getenv("MYSQL_USER"),
         "password": os.getenv("MYSQL_PASSWORD"),
-        "database": os.getenv("MYSQL_DATABASE", "foundit_db")
+        "database": os.getenv("MYSQL_DATABASE", "foundit_db"),
+        "port": int(os.getenv("MYSQL_PORT", 4000)),   # TiDB uses 4000
+        "connection_timeout": 15,
     }
 
     ssl_ca = os.getenv("MYSQL_SSL_CA")
-
     if ssl_ca:
-        db_config["ssl_ca"] = ssl_ca
+        db_config["ssl_ca"] = os.path.join(os.path.dirname(__file__), ssl_ca)
         db_config["ssl_verify_cert"] = True
         db_config["ssl_verify_identity"] = True
 
-    return mysql.connector.connect(**db_config)
+    connection_pool = MySQLConnectionPool(
+        pool_name="foundit_pool",
+        pool_size=10,
+        pool_reset_session=False,
+        **db_config
+    )
+    print("FOUNDIT: pool ready")
+
+def get_db_connection():
+    return connection_pool.get_connection()
+init_pool()
+
+
+# CHECK DUPLICATE REPORTS
+def find_duplicate_reports(cursor, item_name, category, location, item_type):
+    cursor.execute("""
+        SELECT item_id, item_name, item_type, location
+        FROM Items
+        WHERE item_type = %s
+          AND status = 'reported'
+          AND category = %s
+          AND location = %s
+          AND (
+              LOWER(item_name) = LOWER(%s)
+              OR LOWER(item_name) LIKE CONCAT('%%', LOWER(%s), '%%')
+              OR LOWER(%s) LIKE CONCAT('%%', LOWER(item_name), '%%')
+          )
+        LIMIT 5
+    """, (
+        item_type, category, location,
+        item_name, item_name, item_name
+    ))
+
+    duplicates = cursor.fetchall()
+
+    return [
+        {
+            "item_id": row[0],
+            "item_name": row[1],
+            "item_type": row[2],
+            "location": row[3]
+        }
+        for row in duplicates
+    ]
 # CREATE MATCH NOTIFICATIONS
 def create_match_notifications(cursor, new_item_id, user_id,
                                 item_name, category, location,
@@ -117,19 +224,10 @@ def create_match_notifications(cursor, new_item_id, user_id,
 # HOME
 @app.route("/")
 def home():
-    try:
-        db = get_db_connection()
-        db.close()
-
-        return jsonify({
-            "message": "FOUNDIT Backend is running!",
-            "database": "Connected successfully"
-        })
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
+    return jsonify({
+        "message": "FOUNDIT Backend is running!",
+        "database": "Connection checked separately"
+    })
 # REGISTER
 @app.route("/register", methods=["POST"])
 def register():
@@ -240,7 +338,12 @@ def login():
         return jsonify({"error": "Enter email and password"}), 400
 
     try:
+        start = time.time()
+
         db = get_db_connection()
+        print("LOGIN connection time:", round(time.time() - start, 3))
+
+        query_start = time.time()
         cursor = db.cursor()
 
         cursor.execute(
@@ -249,11 +352,20 @@ def login():
         )
 
         user = cursor.fetchone()
+        print("LOGIN query time:", round(time.time() - query_start, 3))
 
         cursor.close()
         db.close()
 
-        if user and check_password_hash(user[2], password):
+        print("LOGIN database time:", round(time.time() - start, 3))
+
+        check_start = time.time()
+
+        password_valid = user and check_password_hash(user[2], password)
+
+        print("LOGIN password check time:", round(time.time() - check_start, 3))
+
+        if password_valid:
             return jsonify({
                 "message": "Login successful!",
                 "user_id": user[0],
@@ -268,8 +380,12 @@ def login():
 
 
 # REPORT LOST ITEM
+
 @app.route("/items", methods=["POST"])
 def report_item():
+    db = None
+    cursor = None
+
     try:
         user_id = request.form.get("user_id")
         item_name = request.form.get("item_name")
@@ -278,12 +394,36 @@ def report_item():
         location = request.form.get("location")
         item_date = request.form.get("item_date")
 
-        if not all([user_id, item_name, description,
-                    category, location, item_date]):
+        reporter_name = request.form.get("reporter_name")
+        reporter_phone = request.form.get("reporter_phone")
+        reporter_email = request.form.get("reporter_email")
+
+        if not all([
+            user_id, item_name, description, category,
+            location, item_date, reporter_name,
+            reporter_phone, reporter_email
+        ]):
             return jsonify({
                 "error": "Please fill all required fields"
             }), 400
 
+        # Database connection
+        db = get_db_connection()
+        cursor = db.cursor()
+
+        # Check duplicate reports
+        duplicates = find_duplicate_reports(
+            cursor, item_name, category, location, "lost"
+        )
+
+        if duplicates:
+            return jsonify({
+                "duplicate_found": True,
+                "message": "A similar lost item report already exists.",
+                "duplicates": duplicates
+            }), 409
+
+        # Upload image
         photo = request.files.get("image")
         image_path = None
 
@@ -299,9 +439,7 @@ def report_item():
             photo.save(os.path.join(upload_folder, filename))
             image_path = "uploads/" + filename
 
-        db = get_db_connection()
-        cursor = db.cursor()
-
+        # Insert lost item
         cursor.execute("""
             INSERT INTO Items
             (user_id, item_name, description, category,
@@ -314,6 +452,17 @@ def report_item():
 
         new_item_id = cursor.lastrowid
 
+        # Save reporter contact
+        cursor.execute("""
+            INSERT INTO ReporterContacts
+            (item_id, reporter_name, reporter_phone, reporter_email)
+            VALUES (%s, %s, %s, %s)
+        """, (
+            new_item_id, reporter_name,
+            reporter_phone, reporter_email
+        ))
+
+        # Match notifications
         create_match_notifications(
             cursor,
             new_item_id,
@@ -323,21 +472,46 @@ def report_item():
             location,
             "lost"
         )
+
+        # Admin notifications
+        admin_message = f"New lost item reported: {item_name}"
+
+        admin_emails = create_admin_notifications(
+            cursor, new_item_id, admin_message
+        )
+
         db.commit()
-        cursor.close()
-        db.close()
+
+        # Send admin email
+        send_admin_emails(
+            admin_emails,
+            "New Lost Item Report",
+            admin_message
+        )
 
         return jsonify({
             "message": "Lost item reported successfully!"
         }), 201
 
     except Exception as e:
+        if db:
+            db.rollback()
+
         return jsonify({"error": str(e)}), 500
 
+    finally:
+        if cursor:
+            cursor.close()
 
+        if db:
+            db.close()
 # REPORT FOUND ITEM
+
 @app.route("/items/found", methods=["POST"])
 def report_found_item():
+    db = None
+    cursor = None
+
     try:
         user_id = request.form.get("user_id")
         item_name = request.form.get("item_name")
@@ -346,12 +520,37 @@ def report_found_item():
         location = request.form.get("location")
         item_date = request.form.get("item_date")
 
-        if not all([user_id, item_name, description,
-                    category, location, item_date]):
+        reporter_name = request.form.get("reporter_name")
+        reporter_phone = request.form.get("reporter_phone")
+        reporter_email = request.form.get("reporter_email")
+
+        if not all([
+            user_id, item_name, description, category,
+            location, item_date, reporter_name,
+            reporter_phone, reporter_email
+        ]):
             return jsonify({
                 "error": "Please fill all required fields"
             }), 400
 
+        db = get_db_connection()
+        cursor = db.cursor()
+
+        # DUPLICATE CHECK
+        duplicates = find_duplicate_reports(
+            cursor, item_name, category, location, "found"
+        )
+
+        print("DUPLICATE CHECK:", duplicates)
+
+        if duplicates:
+            return jsonify({
+                "duplicate_found": True,
+                "message": "A similar found item report already exists.",
+                "duplicates": duplicates
+            }), 409
+
+        # IMAGE UPLOAD
         photo = request.files.get("image")
         image_path = None
 
@@ -367,9 +566,7 @@ def report_found_item():
             photo.save(os.path.join(upload_folder, filename))
             image_path = "uploads/" + filename
 
-        db = get_db_connection()
-        cursor = db.cursor()
-
+        # INSERT ITEM
         cursor.execute("""
             INSERT INTO Items
             (user_id, item_name, description, category,
@@ -382,6 +579,17 @@ def report_found_item():
 
         new_item_id = cursor.lastrowid
 
+        # REPORTER CONTACT
+        cursor.execute("""
+            INSERT INTO ReporterContacts
+            (item_id, reporter_name, reporter_phone, reporter_email)
+            VALUES (%s, %s, %s, %s)
+        """, (
+            new_item_id, reporter_name,
+            reporter_phone, reporter_email
+        ))
+
+        # MATCH NOTIFICATIONS
         create_match_notifications(
             cursor,
             new_item_id,
@@ -391,17 +599,39 @@ def report_found_item():
             location,
             "found"
         )
+
+        # ADMIN NOTIFICATIONS
+        admin_message = f"New found item reported: {item_name}"
+
+        admin_emails = create_admin_notifications(
+            cursor, new_item_id, admin_message
+        )
+
         db.commit()
-        cursor.close()
-        db.close()
+
+        # ADMIN EMAIL
+        send_admin_emails(
+            admin_emails,
+            "New Found Item Report",
+            admin_message
+        )
 
         return jsonify({
             "message": "Found item reported successfully!"
         }), 201
 
     except Exception as e:
+        if db:
+            db.rollback()
+
         return jsonify({"error": str(e)}), 500
 
+    finally:
+        if cursor:
+            cursor.close()
+
+        if db:
+            db.close()
 
 
 # GET USER NOTIFICATIONS
@@ -457,9 +687,12 @@ def mark_notification_read(notification_id):
         """, (notification_id, user_id))
 
         if cursor.rowcount == 0:
-            return jsonify({"error": "Notification not found"}), 404
+            db.rollback()
+            return jsonify({"error": "Notification not found or already read"}), 404
 
         db.commit()
+
+        print("NOTIFICATION MARKED AS READ:", notification_id)
 
         return jsonify({
             "message": "Notification marked as read"
@@ -473,11 +706,12 @@ def mark_notification_read(notification_id):
     finally:
         if db and db.is_connected():
             db.close()
-
 # ADMIN CAMPUS HOTSPOT ANALYTICS
 @app.route("/admin/hotspots", methods=["GET"])
 def admin_hotspots():
     user_id = request.args.get("user_id")
+    db = None
+    cursor = None
 
     try:
         db = get_db_connection()
@@ -490,8 +724,6 @@ def admin_hotspots():
         user = cursor.fetchone()
 
         if not user or user["role"] != "admin":
-            cursor.close()
-            db.close()
             return jsonify({"error": "Access denied"}), 403
 
         cursor.execute("""
@@ -507,19 +739,35 @@ def admin_hotspots():
 
         hotspots = cursor.fetchall()
 
-        cursor.close()
-        db.close()
-
         return jsonify(hotspots), 200
 
     except Exception as e:
+        print("ADMIN HOTSPOTS ERROR:", str(e))
         return jsonify({"error": str(e)}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if db and db.is_connected():
+            db.close()
 # DISPLAY ALL ITEMS
+
+
+
 @app.route("/items", methods=["GET"])
 def get_items():
+    db = None
+    cursor = None
+
     try:
+        start = time.time()
+
         db = get_db_connection()
+        connection_time = time.time() - start
+
         cursor = db.cursor(dictionary=True)
+
+        query_start = time.time()
 
         cursor.execute("""
             SELECT item_id, item_name, description, category,
@@ -529,14 +777,24 @@ def get_items():
         """)
 
         items = cursor.fetchall()
+        query_time = time.time() - query_start
 
-        cursor.close()
-        db.close()
+        print("Items connection time:", round(connection_time, 3))
+        print("Items query time:", round(query_time, 3))
+        print("Items fetched:", len(items))
 
         return jsonify(items), 200
 
     except Exception as e:
+        if db:
+            db.rollback()
         return jsonify({"error": str(e)}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
 
 
 # SMART ITEM MATCHING
@@ -602,21 +860,58 @@ def get_item_matches(item_id):
 
     except Exception:
         return jsonify({"error": "Unable to find matches"}), 500
+
 # SUBMIT CLAIM
+
 @app.route("/claims", methods=["POST"])
 def create_claim():
+    db = None
+    cursor = None
+
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
 
         item_id = data.get("item_id")
         user_id = data.get("user_id")
-        claim_details = data.get("claim_details")
+        claim_details = data.get("claim_details", "").strip()
 
-        if not all([item_id, user_id, claim_details]):
+        claimant_name = data.get("claimant_name", "").strip()
+        claimant_phone = data.get("claimant_phone", "").strip()
+        claimant_email = data.get("claimant_email", "").strip()
+
+        if not all([
+            item_id, user_id, claim_details,
+            claimant_name, claimant_phone, claimant_email
+        ]):
             return jsonify({"error": "Please fill all fields"}), 400
 
         db = get_db_connection()
-        cursor = db.cursor()
+        cursor = db.cursor(dictionary=True)
+
+        cursor.execute("""
+                    SELECT user_id, item_type, status, item_name
+            FROM Items
+            WHERE item_id = %s
+        """, (item_id,))
+
+        item = cursor.fetchone()
+
+        if not item:
+            return jsonify({"error": "Item not found"}), 404
+
+        if item["item_type"] != "found" or item["status"] != "reported":
+            return jsonify({"error": "This item cannot be claimed"}), 400
+
+        if str(item["user_id"]) == str(user_id):
+            return jsonify({"error": "You cannot claim your own item"}), 400
+
+        cursor.execute("""
+            SELECT claim_id FROM Claims
+            WHERE item_id = %s AND user_id = %s
+        """, (item_id, user_id))
+
+        if cursor.fetchone():
+            return jsonify({"error": "You have already claimed this item"}), 409
 
         cursor.execute("""
             INSERT INTO Claims
@@ -624,23 +919,63 @@ def create_claim():
             VALUES (%s, %s, %s, 'pending')
         """, (item_id, user_id, claim_details))
 
+        claim_id = cursor.lastrowid
+
+        cursor.execute("""
+            INSERT INTO ClaimantContacts
+            (claim_id, claimant_name, claimant_phone, claimant_email)
+            VALUES (%s, %s, %s, %s)
+        """, (
+            claim_id,
+            claimant_name,
+            claimant_phone,
+            claimant_email
+        ))
+        admin_message = f"New claim submitted for: {item['item_name']}"
+
+        admin_emails = create_admin_notifications(
+            cursor, item_id, admin_message
+        )
+        record_claim_status(
+    cursor,
+    claim_id,
+    "submitted",
+    "Claim submitted successfully"
+)
+
         db.commit()
-        cursor.close()
-        db.close()
+
+        send_admin_emails(
+            admin_emails,
+            "New Claim Submitted",
+            admin_message
+        )
 
         return jsonify({
             "message": "Claim submitted successfully!",
             "status": "pending"
         }), 201
-
     except Exception as e:
+        if db:
+            db.rollback()
         return jsonify({"error": str(e)}), 500
 
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
 
 
 # DISPLAY MY CLAIMS
+
+# DISPLAY MY CLAIMS
+
 @app.route("/claims/<int:user_id>", methods=["GET"])
 def get_my_claims(user_id):
+    db = None
+    cursor = None
+
     try:
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
@@ -655,24 +990,44 @@ def get_my_claims(user_id):
                 i.item_name,
                 i.image,
                 i.location,
-                i.category
+                i.category,
+                rc.reporter_name,
+                rc.reporter_phone,
+                rc.reporter_email
             FROM Claims c
             JOIN Items i ON c.item_id = i.item_id
+            LEFT JOIN ReporterContacts rc ON i.item_id = rc.item_id
             WHERE c.user_id = %s
             ORDER BY c.created_at DESC
         """, (user_id,))
 
         claims = cursor.fetchall()
 
-        cursor.close()
-        db.close()
+        # FETCH TIMELINE HISTORY
+        for claim in claims:
+            cursor.execute("""
+                SELECT status, description, created_at
+                FROM ClaimStatusHistory
+                WHERE claim_id = %s
+                ORDER BY created_at ASC
+            """, (claim["claim_id"],))
+
+            claim["history"] = cursor.fetchall()
 
         return jsonify(claims), 200
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+    finally:
+        if cursor:
+            cursor.close()
 
+        if db:
+            db.close()
+
+
+# ADMIN STATISTICS
 
 # ADMIN STATISTICS
 @app.route("/admin/stats", methods=["GET"])
@@ -762,7 +1117,59 @@ def get_admin_reports():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+    
+@app.route("/admin/reporter-contacts", methods=["GET"])
+def get_reporter_contacts():
+    user_id = request.args.get("user_id")
 
+    if not user_id:
+        return jsonify({"error": "Login required"}), 401
+
+    db = None
+    cursor = None
+
+    try:
+        db = get_db_connection()
+        cursor = db.cursor(dictionary=True)
+
+        # Check whether the user is an admin
+        cursor.execute(
+            "SELECT role FROM Users WHERE user_id = %s",
+            (user_id,)
+        )
+        user = cursor.fetchone()
+
+        if not user or user["role"].lower() != "admin":
+            return jsonify({"error": "Admin access only"}), 403
+
+        # Fetch reporter contacts with their item details
+        cursor.execute("""
+            SELECT
+                RC.contact_id,
+                RC.item_id,
+                RC.reporter_name,
+                RC.reporter_phone,
+                RC.reporter_email,
+                I.item_name,
+                I.item_type,
+                I.location,
+                I.item_date
+            FROM ReporterContacts RC
+            JOIN Items I ON RC.item_id = I.item_id
+            ORDER BY RC.created_at DESC
+        """)
+
+        contacts = cursor.fetchall()
+        return jsonify(contacts), 200
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
 # ADMIN MARK ITEM AS RETURNED
 @app.route("/admin/reports/<int:item_id>", methods=["PUT"])
 def mark_item_returned(item_id):
@@ -773,6 +1180,7 @@ def mark_item_returned(item_id):
         return jsonify({"error": "Login required"}), 401
 
     db = None
+    cursor = None
 
     try:
         db = get_db_connection()
@@ -785,8 +1193,6 @@ def mark_item_returned(item_id):
         user = cursor.fetchone()
 
         if not user or user[0].lower() != "admin":
-            cursor.close()
-            db.close()
             return jsonify({"error": "Admin access only"}), 403
 
         cursor.execute("""
@@ -797,16 +1203,11 @@ def mark_item_returned(item_id):
         """, (item_id,))
 
         if cursor.rowcount == 0:
-            db.rollback()
-            cursor.close()
-            db.close()
             return jsonify({
                 "error": "Report not found or already returned"
             }), 404
 
         db.commit()
-        cursor.close()
-        db.close()
 
         return jsonify({
             "message": "Item marked as returned successfully!"
@@ -815,10 +1216,15 @@ def mark_item_returned(item_id):
     except Exception as e:
         if db:
             db.rollback()
-            db.close()
+
+        print("MARK RETURNED ERROR:", str(e))
         return jsonify({"error": str(e)}), 500
 
-
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
 # ADMIN REMOVE REPORT
 @app.route("/admin/reports/<int:item_id>", methods=["DELETE"])
 def delete_admin_report(item_id):
@@ -829,6 +1235,7 @@ def delete_admin_report(item_id):
         return jsonify({"error": "Login required"}), 401
 
     db = None
+    cursor = None
 
     try:
         db = get_db_connection()
@@ -841,36 +1248,29 @@ def delete_admin_report(item_id):
         user = cursor.fetchone()
 
         if not user or user[0].lower() != "admin":
-            cursor.close()
-            db.close()
             return jsonify({"error": "Admin access only"}), 403
 
         cursor.execute(
-            "SELECT claim_id FROM Claims WHERE item_id = %s",
+            "SELECT item_id FROM Items WHERE item_id = %s",
             (item_id,)
         )
 
-        if cursor.fetchone():
-            cursor.close()
-            db.close()
-            return jsonify({
-                "error": "Cannot remove this report because it has claim records."
-            }), 409
+        if not cursor.fetchone():
+            return jsonify({"error": "Report not found"}), 404
 
+        # Delete reporter contact first
+        cursor.execute(
+            "DELETE FROM ReporterContacts WHERE item_id = %s",
+            (item_id,)
+        )
+
+        # Delete report
         cursor.execute(
             "DELETE FROM Items WHERE item_id = %s",
             (item_id,)
         )
 
-        if cursor.rowcount == 0:
-            db.rollback()
-            cursor.close()
-            db.close()
-            return jsonify({"error": "Report not found"}), 404
-
         db.commit()
-        cursor.close()
-        db.close()
 
         return jsonify({
             "message": "Report removed successfully!"
@@ -879,53 +1279,17 @@ def delete_admin_report(item_id):
     except Exception as e:
         if db:
             db.rollback()
-            db.close()
+
+        print("DELETE REPORT ERROR:", str(e))
         return jsonify({"error": str(e)}), 500
 
-def get_admin_claims():
-    user_id = request.args.get("user_id")
-
-    if not user_id:
-        return jsonify({"error": "Login required"}), 401
-
-    try:
-        db = get_db_connection()
-        cursor = db.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT role FROM Users WHERE user_id = %s",
-            (user_id,)
-        )
-        user = cursor.fetchone()
-
-        if not user or user["role"].lower() != "admin":
+    finally:
+        if cursor:
             cursor.close()
+        if db:
             db.close()
-            return jsonify({"error": "Admin access only"}), 403
-
-        cursor.execute("""
-            SELECT c.claim_id, c.item_id, c.user_id,
-                   c.claim_details, c.status, c.created_at,
-                   i.item_name, u.name AS student_name
-            FROM Claims c
-            JOIN Items i ON c.item_id = i.item_id
-            JOIN Users u ON c.user_id = u.user_id
-            WHERE c.status = 'pending'
-            ORDER BY c.created_at DESC
-        """)
-
-        claims = cursor.fetchall()
-
-        cursor.close()
-        db.close()
-
-        return jsonify(claims), 200
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
 # ADMIN VIEW PENDING CLAIMS
+
 @app.route("/admin/claims", methods=["GET"])
 def get_admin_claims():
     user_id = request.args.get("user_id")
@@ -933,6 +1297,9 @@ def get_admin_claims():
     if not user_id:
         return jsonify({"error": "Login required"}), 401
 
+    db = None
+    cursor = None
+
     try:
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
@@ -944,32 +1311,43 @@ def get_admin_claims():
         user = cursor.fetchone()
 
         if not user or user["role"].lower() != "admin":
-            cursor.close()
-            db.close()
             return jsonify({"error": "Admin access only"}), 403
 
         cursor.execute("""
-            SELECT c.claim_id, c.item_id, c.user_id,
-                   c.claim_details, c.status, c.created_at,
-                   i.item_name, u.name AS student_name
+            SELECT
+                c.claim_id,
+                c.item_id,
+                c.user_id,
+                c.claim_details,
+                c.status,
+                c.created_at,
+                i.item_name,
+                u.name AS student_name,
+                cc.claimant_name,
+                cc.claimant_phone,
+                cc.claimant_email
             FROM Claims c
             JOIN Items i ON c.item_id = i.item_id
             JOIN Users u ON c.user_id = u.user_id
+            LEFT JOIN ClaimantContacts cc
+                ON c.claim_id = cc.claim_id
             WHERE c.status = 'pending'
             ORDER BY c.created_at DESC
         """)
 
         claims = cursor.fetchall()
 
-        cursor.close()
-        db.close()
-
         return jsonify(claims), 200
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-# ADMIN APPROVE OR REJECT CLAIM
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
+
 
 # ADMIN APPROVE OR REJECT CLAIM
 @app.route("/admin/claims/<int:claim_id>", methods=["PUT"])
@@ -986,6 +1364,7 @@ def update_claim_status(claim_id):
         return jsonify({"error": "Invalid status"}), 400
 
     db = None
+    cursor = None
 
     try:
         db = get_db_connection()
@@ -1030,7 +1409,22 @@ def update_claim_status(claim_id):
             (action, claim_id)
         )
 
+        # RECORD CLAIM TIMELINE
+        record_claim_status(
+            cursor,
+            claim_id,
+            action,
+            "Claim " + action + " by admin"
+        )
+
         if action == "approved":
+            record_claim_status(
+                cursor,
+                claim_id,
+                "waiting",
+                "Waiting for item handover"
+            )
+
             cursor.execute("""
                 SELECT user_id FROM Items WHERE item_id = %s
             """, (item_id,))
@@ -1065,14 +1459,15 @@ def update_claim_status(claim_id):
     except Exception as e:
         if db:
             db.rollback()
+
         return jsonify({"error": str(e)}), 500
 
     finally:
+        if cursor:
+            cursor.close()
+
         if db and db.is_connected():
             db.close()
-
-
-      
 
 # ADMIN VIEW STUDENTS
 @app.route("/admin/users", methods=["GET"])
@@ -1483,6 +1878,22 @@ def reset_password():
         print("Password reset error:", e)
         return jsonify({"error": "Unable to reset password"}), 500
     # RUN BACKEND
+import time
+
+@app.route("/test-db-speed")
+def test_db_speed():
+    start = time.time()
+
+    db = get_db_connection()
+    connection_time = time.time() - start
+
+    db.close()
+
+    return jsonify({
+        "connection_time": round(connection_time, 3)
+    })
+
+
 if __name__ == "__main__":
     print("Starting FOUNDIT...")
-    app.run(debug=True)
+    app.run(debug=True, use_reloader=False)

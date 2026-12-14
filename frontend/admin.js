@@ -94,11 +94,13 @@ async function loadAdminStats() {
             });
         }
 
-    } catch (error) {
-        console.error(error);
-        showMessage("Could not load admin statistics.", "error");
-    }
+   } catch (error) {
+    console.error("REPORT ACTION ERROR:", error);
+    showMessage("Error: " + error.message, "error");
 }
+}
+
+// PENDING CLAIMS
 
 // PENDING CLAIMS
 async function loadPendingClaims() {
@@ -128,55 +130,94 @@ async function loadPendingClaims() {
             title.textContent = claim.item_name;
 
             const student = document.createElement("p");
-            student.textContent = "Student: " + claim.student_name;
+            student.textContent =
+                "Claimant: " + (claim.claimant_name || claim.student_name || "Not available");
+
+            const phone = document.createElement("p");
+            phone.textContent =
+                "Phone: " + (claim.claimant_phone || "Not available");
+
+            const email = document.createElement("p");
+            email.textContent =
+                "Email: " + (claim.claimant_email || "Not available");
 
             const details = document.createElement("p");
-            details.textContent = "Claim Details: " + claim.claim_details;
+            details.textContent =
+                "Claim Details: " + claim.claim_details;
 
             const status = document.createElement("p");
             status.textContent = "Status: " + claim.status;
 
-            const approve = document.createElement("button");
-            approve.textContent = "Approve";
-            approve.onclick = () => updateClaim(claim.claim_id, "approved");
+            card.append(
+                title,
+                student,
+                phone,
+                email,
+                details,
+                status
+            );
 
-            const reject = document.createElement("button");
-            reject.textContent = "Reject";
-            reject.onclick = () => updateClaim(claim.claim_id, "rejected");
+            if (claim.status === "pending") {
+                const approve = document.createElement("button");
+                approve.textContent = "Approve";
+                approve.onclick = () =>
+                    updateClaim(claim.claim_id, "approved");
 
-            card.append(title, student, details, status, approve, reject);
+                const reject = document.createElement("button");
+                reject.textContent = "Reject";
+                reject.onclick = () =>
+                    updateClaim(claim.claim_id, "rejected");
+
+                card.append(approve, reject);
+            }
+
             container.appendChild(card);
         });
+
     } catch (error) {
         console.error(error);
         container.textContent = "Could not load pending claims.";
     }
 }
 
+
+// APPROVE / REJECT CLAIM
 async function updateClaim(claimId, status) {
     try {
         const response = await fetch(
             `${API}/admin/claims/${claimId}`,
             {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ user_id: userId, status })
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: userId,
+                    status: status
+                })
             }
         );
 
         const result = await response.json();
 
         if (!response.ok) {
-            showMessage(result.error || "Unable to update claim.", "error");
+            showMessage(
+                result.error || "Unable to update claim.",
+                "error"
+            );
             return;
         }
 
-        showMessage(result.message || "Claim updated successfully.");
-        loadPendingClaims();
-        loadAdminStats();
+        showMessage(result.message || "Claim updated successfully!");
+
+        // Refresh admin data
+        await loadPendingClaims();
+        await loadAdminStats();
+        await loadAdminReports();
+
     } catch (error) {
-        console.error(error);
-        showMessage("Something went wrong.", "error");
+        console.error("Claim update error:", error);
+        showMessage("Could not connect to the server.", "error");
     }
 }
 
@@ -528,6 +569,65 @@ async function loadContactMessages() {
     }
 }
 
+
+async function loadReporterContacts() {
+    const container = document.getElementById("reporterContactsContainer");
+
+    if (!container) return;
+
+    try {
+        const response = await fetch(
+            `${API}/admin/reporter-contacts?user_id=${userId}`
+        );
+
+        const contacts = await response.json();
+
+        if (!response.ok) {
+            container.textContent = contacts.error || "Unable to load contacts.";
+            return;
+        }
+
+        container.innerHTML = "";
+
+        if (contacts.length === 0) {
+            container.textContent = "No reporter contacts found.";
+            return;
+        }
+
+        contacts.forEach(contact => {
+            const card = document.createElement("div");
+            card.className = "admin-panel";
+
+            const details = [
+                `Item: ${contact.item_name}`,
+                `Type: ${contact.item_type}`,
+                `Location: ${contact.location}`,
+                `Reporter: ${contact.reporter_name}`,
+                `Phone: ${contact.reporter_phone}`,
+                `Email: ${contact.reporter_email}`,
+                `Date: ${new Date(contact.item_date).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+})}`
+            ];
+
+            details.forEach(detail => {
+                const p = document.createElement("p");
+                p.textContent = detail;
+                card.appendChild(p);
+            });
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        container.textContent = "Unable to load reporter contacts.";
+        console.error(error);
+    }
+}
+
 // LOAD ALL ADMIN DATA
 if (isAdmin()) {
     loadAdminStats();
@@ -536,4 +636,143 @@ if (isAdmin()) {
     loadStudents();
     loadHotspots();
     loadContactMessages();
+    loadReporterContacts();
+}
+// ADMIN NOTIFICATIONS
+const notificationToggle = document.getElementById("notificationToggle");
+const notificationPopup = document.getElementById("notificationPopup");
+const closeNotifications = document.getElementById("closeNotifications");
+const notificationsContainer = document.getElementById("notificationsContainer");
+const notificationCount = document.getElementById("notificationCount");
+
+async function loadAdminNotifications() {
+    if (!notificationsContainer || !notificationCount) return;
+
+    try {
+        const response = await fetch(
+            `${API}/notifications/${userId}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load notifications");
+        }
+
+        const notifications = await response.json();
+
+        const unreadCount = notifications.filter(
+            n => Number(n.is_read) === 0
+        ).length;
+
+        notificationCount.textContent = unreadCount;
+        notificationCount.style.display =
+            unreadCount > 0 ? "flex" : "none";
+
+        notificationsContainer.innerHTML = "";
+
+        if (notifications.length === 0) {
+            notificationsContainer.textContent = "No notifications yet.";
+            return;
+        }
+
+        notifications.forEach(n => {
+            const card = document.createElement("div");
+            card.className = "admin-notification-item";
+
+            if (Number(n.is_read) === 0) {
+                card.classList.add("unread");
+            }
+
+            const message = document.createElement("p");
+            message.textContent = n.message;
+            card.appendChild(message);
+
+            if (Number(n.is_read) === 0) {
+                const button = document.createElement("button");
+                button.className = "admin-mark-read-btn";
+                button.textContent = "Mark as Read";
+                button.dataset.id = n.notification_id;
+                card.appendChild(button);
+            } else {
+                const readLabel = document.createElement("small");
+                readLabel.textContent = "Read";
+                card.appendChild(readLabel);
+            }
+
+            notificationsContainer.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Admin notification error:", error);
+        notificationsContainer.textContent =
+            "Unable to load notifications.";
+    }
+}
+
+// OPEN NOTIFICATION DROPDOWN
+if (notificationToggle && notificationPopup) {
+    notificationToggle.addEventListener("click", () => {
+        notificationPopup.classList.toggle("show");
+        loadAdminNotifications();
+    });
+}
+
+// CLOSE BUTTON
+if (closeNotifications && notificationPopup) {
+    closeNotifications.addEventListener("click", () => {
+        notificationPopup.classList.remove("show");
+    });
+}
+
+// CLOSE WHEN CLICKING OUTSIDE
+document.addEventListener("click", function(event) {
+    if (
+        notificationPopup &&
+        notificationToggle &&
+        !notificationPopup.contains(event.target) &&
+        !notificationToggle.contains(event.target)
+    ) {
+        notificationPopup.classList.remove("show");
+    }
+});
+
+// MARK NOTIFICATION AS READ
+if (notificationsContainer) {
+    notificationsContainer.addEventListener("click", async function(event) {
+        const button = event.target.closest(".admin-mark-read-btn");
+
+        if (!button) return;
+
+        button.disabled = true;
+
+        try {
+            const response = await fetch(
+                `${API}/notifications/${button.dataset.id}/read`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        user_id: userId
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to mark as read");
+            }
+
+            await loadAdminNotifications();
+
+        } catch (error) {
+            console.error(error);
+            button.disabled = false;
+            alert("Unable to mark notification as read.");
+        }
+    });
+}
+
+// LOAD UNREAD COUNT WHEN ADMIN PAGE OPENS
+if (isAdmin()) {
+    loadAdminNotifications();
 }

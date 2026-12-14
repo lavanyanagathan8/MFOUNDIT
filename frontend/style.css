@@ -4870,3 +4870,237 @@ body {
     background: #F5F3EC !important;
 }
 }
+
+.claim-form {
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: #f0f7f1;
+}
+
+.claim-form textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 10px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.claim-form button {
+    margin: 5px 5px 0 0;
+    padding: 9px 15px;
+    cursor: pointer;
+}
+.student-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.topbar-notification {
+    position: relative;
+    text-decoration: none;
+    font-size: 25px;
+    color: inherit;
+    padding: 8px;
+}
+
+.notification-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #e74c3c;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 50%;
+    min-width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/* TOPBAR NOTIFICATION */
+.topbar-notification {
+    position: relative;
+    border: none;
+    background: transparent;
+    font-size: 25px;
+    cursor: pointer;
+    padding: 8px;
+}
+
+.notification-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #e74c3c;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 50%;
+    min-width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.student-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* NOTIFICATION POPUP */
+.notification-popup {
+    display: none;
+    position: fixed;
+    top: 85px;
+    right: 35px;
+    width: 350px;
+    max-height: 420px;
+    overflow-y: auto;
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    z-index: 1000;
+}
+
+.notification-popup.show {
+    display: block;
+}
+
+.notification-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+#closeNotifications {
+    border: none;
+    background: transparent;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.student-notification-item {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+/* ADMIN NOTIFICATIONS */
+.admin-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.admin-notification-wrapper {
+    position: relative;
+}
+
+.admin-notification-btn {
+    position: relative;
+    border: none;
+    background: #e8f5e9;
+    color: #176b45;
+    font-size: 21px;
+    padding: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.admin-notification-btn:hover {
+    background: #d4edda;
+}
+
+.notification-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #e53935;
+    color: white;
+    font-size: 11px;
+    min-width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-notification-popup {
+    display: none;
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 330px;
+    max-height: 400px;
+    overflow-y: auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    z-index: 1000;
+    padding: 15px;
+}
+
+.admin-notification-popup.show {
+    display: block;
+}
+
+.admin-notification-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+
+.admin-notification-heading h3 {
+    margin: 0;
+    color: #176b45;
+}
+
+.admin-notification-heading button {
+    border: none;
+    background: none;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.admin-notification-item {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+.admin-notification-item.unread {
+    background: #f0f8f2;
+}
+
+.admin-mark-read-btn {
+    margin-top: 8px;
+    border: none;
+    background: #176b45;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .admin-notification-popup {
+        width: 280px;
+        right: -55px;
+    }
+}
+.timeline-event strong {
+    font-size: 13px;
+    font-weight: 600;
+}

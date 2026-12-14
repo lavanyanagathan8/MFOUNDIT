@@ -1,3 +1,4 @@
+
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
 
@@ -19,18 +20,25 @@ form.addEventListener("submit", async function(event) {
         });
 
         const result = await response.json();
-        console.log("LOGIN ROLE:", result.role);
 
         if (response.ok) {
-              sessionStorage.setItem("user_id", result.user_id);
-    sessionStorage.setItem("user_name", result.name);
-    sessionStorage.setItem("user_role", result.role);
+            sessionStorage.setItem("user_id", result.user_id);
+            sessionStorage.setItem("user_name", result.name);
+            sessionStorage.setItem("user_role", result.role);
 
-    if (result.role.toLowerCase() === "admin") {
-    window.location.replace("admin.html");
-} else {
-    window.location.replace("dashboard.html");
-}
+            const redirectPage =
+                sessionStorage.getItem("redirectAfterLogin");
+
+            sessionStorage.removeItem("redirectAfterLogin");
+
+            if (redirectPage) {
+                window.location.replace(redirectPage);
+            } else if (result.role.toLowerCase() === "admin") {
+                window.location.replace("admin.html");
+            } else {
+                window.location.replace("dashboard.html");
+            }
+
         } else {
             message.textContent = result.error || "Login failed.";
         }

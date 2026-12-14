@@ -11,7 +11,7 @@ async function loadClaims() {
 
     try {
         const response = await fetch(
-            `https://mfoundit.onrender.com/claims/${userId}`
+            `http://127.0.0.1:5000/claims/${userId}`
         );
 
         const claims = await response.json();
@@ -40,7 +40,7 @@ async function loadClaims() {
 
             if (claim.image) {
                 const photo = document.createElement("img");
-                photo.src = `https://mfoundit.onrender.com/${claim.image}`;
+                photo.src = `http://127.0.0.1:5000/${claim.image}`;
                 photo.alt = claim.item_name;
                 photo.onerror = () => photo.remove();
                 card.appendChild(photo);
@@ -65,8 +65,68 @@ async function loadClaims() {
             status.className = "claim-status " + claim.status.toLowerCase();
             status.textContent = claim.status.toUpperCase();
 
-            card.append(title, details, location, date, status);
-            container.appendChild(card);
+           // REPORTER CONTACT DETAILS
+const contactHeading = document.createElement("h4");
+contactHeading.textContent = "Reporter Contact Details";
+
+const reporterName = document.createElement("p");
+reporterName.textContent =
+    "Name: " + (claim.reporter_name || "Not available");
+
+const reporterPhone = document.createElement("p");
+reporterPhone.textContent =
+    "Phone: " + (claim.reporter_phone || "Not available");
+
+const reporterEmail = document.createElement("p");
+reporterEmail.textContent =
+    "Email: " + (claim.reporter_email || "Not available");
+
+// ADD CLAIM DETAILS
+card.append(
+    title,
+    details,
+    location,
+    date,
+    status,
+    contactHeading,
+    reporterName,
+    reporterPhone,
+    reporterEmail
+);
+
+// CLAIM STATUS TIMELINE
+const timelineHeading = document.createElement("h4");
+timelineHeading.textContent = "Claim Status Timeline";
+card.appendChild(timelineHeading);
+
+const timeline = document.createElement("div");
+timeline.className = "claim-timeline";
+
+if (claim.history && claim.history.length > 0) {
+    claim.history.forEach(entry => {
+        const event = document.createElement("div");
+        event.className = "timeline-event";
+
+        const eventStatus = document.createElement("strong");
+        eventStatus.textContent = entry.status.toUpperCase();
+
+        const eventDescription = document.createElement("p");
+        eventDescription.textContent = entry.description || "";
+
+        const eventDate = document.createElement("small");
+        eventDate.textContent = entry.created_at
+            ? new Date(entry.created_at).toLocaleString("en-IN")
+            : "";
+
+        event.append(eventStatus, eventDescription, eventDate);
+        timeline.appendChild(event);
+    });
+} else {
+    timeline.textContent = "No timeline updates available.";
+}
+
+card.appendChild(timeline);
+container.appendChild(card);
         });
 
         document.getElementById("totalClaims").textContent = claims.length;

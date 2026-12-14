@@ -15,12 +15,12 @@
         <p class="lost-sidebar-label">CAMPUS MENU</p>
 
         <nav class="lost-nav">
-            <a href="dashboard.html">Dashboard</a>
-            <a href="report-lost.html" class="active">Report Lost</a>
-            <a href="report-found.html">Report Found</a>
-            <a href="items.html">Browse Items</a>
-            <a href="my-claims.html">My Claims</a>
-            <a href="returns.html">Return Confirmations</a>
+            <a href="dashboard.html">⌂ &nbsp;Dashboard</a>
+            <a href="report-lost.html" class="active">⌕ &nbsp;Report Lost</a>
+            <a href="report-found.html">✦ &nbsp;Report Found</a>
+            <a href="items.html">▦ &nbsp;Browse Items</a>
+            <a href="my-claims.html">↗ &nbsp;My Claims</a>
+            <a href="returns.html">✓ &nbsp;Return Confirmations</a>
         </nav>
 
         <div class="lost-sidebar-bottom">
@@ -93,6 +93,31 @@
                 <label for="photo">Upload Item Photo</label>
                 <input type="file" id="photo" accept="image/*">
 
+               <h2>Reporter Contact Details</h2>
+
+<label for="reporterName">Your Name</label>
+<input
+    type="text"
+    id="reporterName"
+    placeholder="Enter your full name"
+    required
+>
+
+<label for="reporterPhone">Phone Number</label>
+<input
+    type="tel"
+    id="reporterPhone"
+    placeholder="Enter your phone number"
+    required
+>
+
+<label for="reporterEmail">Email Address</label>
+<input
+    type="email"
+    id="reporterEmail"
+    placeholder="Enter your email address"
+    required
+>
                 <button type="submit">Submit Lost Report →</button>
 
                 <p id="message"></p>

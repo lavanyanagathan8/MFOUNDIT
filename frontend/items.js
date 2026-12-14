@@ -1,11 +1,11 @@
-
 const container = document.getElementById("itemsContainer");
 const searchInput = document.getElementById("searchInput");
 const filterType = document.getElementById("filterType");
 
+const API = "http://127.0.0.1:5000";
+
 let allItems = [];
 
-// Get selected campus location from URL
 const params = new URLSearchParams(window.location.search);
 const selectedLocation = params.get("location");
 
@@ -15,32 +15,57 @@ const locationAliases = {
     "Parking Area": "Parking"
 };
 
-// Load items from Flask backend
+// Show message inside the claimed item card
+function showClaimMessage(message, type, card) {
+    let messageBox = card.querySelector(".claim-message");
+
+    if (!messageBox) {
+        messageBox = document.createElement("p");
+        messageBox.className = "claim-message";
+        card.appendChild(messageBox);
+    }
+
+    messageBox.textContent = message;
+    messageBox.style.padding = "10px";
+    messageBox.style.marginTop = "10px";
+    messageBox.style.borderRadius = "8px";
+
+    if (type === "success") {
+        messageBox.style.background = "#e1f5e8";
+        messageBox.style.color = "#176b3a";
+    } else {
+        messageBox.style.background = "#fde8e8";
+        messageBox.style.color = "#a32222";
+    }
+}
+
+// Load items
 async function loadItems() {
     try {
-        const response = await fetch("https://mfoundit.onrender.com/item")
+        const response = await fetch(`${API}/items`);
 
         if (!response.ok) {
             throw new Error("Unable to fetch items");
         }
-
         allItems = await response.json();
         filterItems();
 
     } catch (error) {
-        container.innerHTML =
-            "<p>Unable to load items. Check the server.</p>";
+        container.textContent = "Unable to load items. Check the server.";
+        console.error(error);
     }
 }
 
-// Display item cards
+// Display items
 function displayItems(items) {
     container.innerHTML = "";
 
     if (items.length === 0) {
-        container.innerHTML = "<p>No items reported at this location yet.</p>";
+        container.textContent = "No items found.";
         return;
     }
+
+    const userId = sessionStorage.getItem("user_id");
 
     items.forEach(item => {
         const card = document.createElement("div");
@@ -53,7 +78,7 @@ function displayItems(items) {
         type.textContent = "Type: " + item.item_type.toUpperCase();
 
         const description = document.createElement("p");
-        description.textContent = item.description;
+        description.textContent = item.description || "";
 
         const category = document.createElement("p");
         category.textContent = "Category: " + item.category;
@@ -64,85 +89,151 @@ function displayItems(items) {
         const status = document.createElement("p");
         status.textContent = "Status: " + item.status;
 
-        card.append(
-            title,
-            type,
-            description,
-            category,
-            location,
-            status
-        );
-        // FIND POSSIBLE MATCHES
-const matchButton = document.createElement("button");
-matchButton.textContent = "Find Possible Matches";
+        card.append(title, type, description, category, location, status);
 
-const matchResults = document.createElement("div");
-
-matchButton.addEventListener("click", async function() {
-    matchResults.innerHTML = "<p>Searching for matches...</p>";
-
-    try {
-        const response = await fetch(
-            `https://mfoundit.onrender.com/items/matches/${item.item_id}`
-        );
-
-        const matches = await response.json();
-
-        matchResults.innerHTML = "";
-
-        if (!response.ok || matches.length === 0) {
-            matchResults.textContent = "No possible matches found.";
-            return;
-        }
-
-        const heading = document.createElement("h3");
-        heading.textContent = "Possible Matches";
-        matchResults.appendChild(heading);
-
-        matches.forEach(match => {
-            const result = document.createElement("p");
-            result.textContent =
-                match.item_name + " — " +
-                match.location + " (Match score: " +
-                match.match_score + ")";
-            matchResults.appendChild(result);
-        });
-
-    } catch (error) {
-        matchResults.textContent = "Unable to find matches.";
-    }
-});
-
-card.append(matchButton, matchResults);
-
-        // Claim button for available found items
-        if (item.item_type === "found" && item.status === "reported") {
+        // Claim found items
+        if (
+            item.item_type === "found" &&
+            item.status === "reported" &&
+            String(item.user_id) !== String(userId)
+        ) {
             const claimButton = document.createElement("button");
             claimButton.textContent = "Claim This Item";
 
-            claimButton.addEventListener("click", function() {
-                const details = prompt(
-                    "Describe identifying details to prove this item belongs to you:"
+            claimButton.addEventListener("click", () => {
+                claimButton.style.display = "none";
+
+                const claimForm = document.createElement("div");
+                claimForm.className = "claim-form";
+
+                const heading = document.createElement("h4");
+                heading.textContent = "Claim Item";
+
+                const nameInput = document.createElement("input");
+                nameInput.placeholder = "Your full name";
+
+                const phoneInput = document.createElement("input");
+                phoneInput.type = "tel";
+                phoneInput.placeholder = "Your phone number";
+
+                const emailInput = document.createElement("input");
+                emailInput.type = "email";
+                emailInput.placeholder = "Your email address";
+
+                const textarea = document.createElement("textarea");
+                textarea.placeholder = "Enter details to prove ownership...";
+
+                const submitButton = document.createElement("button");
+                submitButton.textContent = "Submit Claim";
+
+                const cancelButton = document.createElement("button");
+                cancelButton.textContent = "Cancel";
+                cancelButton.type = "button";
+
+                cancelButton.addEventListener("click", () => {
+                    claimForm.remove();
+                    claimButton.style.display = "";
+                });
+
+                submitButton.addEventListener("click", async () => {
+                    const name = nameInput.value.trim();
+                    const phone = phoneInput.value.trim();
+                    const email = emailInput.value.trim();
+                    const details = textarea.value.trim();
+
+                    if (!name || !phone || !email || !details) {
+                        showClaimMessage(
+                            "Please fill all fields.",
+                            "error",
+                            card
+                        );
+                        return;
+                    }
+
+                    submitButton.disabled = true;
+                    submitButton.textContent = "Submitting...";
+
+                    await submitClaim(
+                        item.item_id,
+                        details,
+                        name,
+                        phone,
+                        email,
+                        card
+                    );
+
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Submit Claim";
+                });
+
+                claimForm.append(
+                    heading,
+                    nameInput,
+                    phoneInput,
+                    emailInput,
+                    textarea,
+                    submitButton,
+                    cancelButton
                 );
 
-                if (details && details.trim()) {
-                    submitClaim(item.item_id, details.trim());
-                }
+                card.appendChild(claimForm);
             });
 
             card.appendChild(claimButton);
         }
 
-        // Display item image
+        // Find Possible Matches
+        const matchButton = document.createElement("button");
+        matchButton.textContent = "Find Possible Matches";
+
+        const matchResults = document.createElement("div");
+
+        matchButton.addEventListener("click", async () => {
+            matchResults.textContent = "Searching for matches...";
+
+            try {
+                const response = await fetch(
+                    `${API}/items/matches/${item.item_id}`
+                );
+
+                const matches = await response.json();
+                matchResults.innerHTML = "";
+
+                if (
+                    !response.ok ||
+                    !Array.isArray(matches) ||
+                    matches.length === 0
+                ) {
+                    matchResults.textContent = "No possible matches found.";
+                    return;
+                }
+
+                const heading = document.createElement("h3");
+                heading.textContent = "Possible Matches";
+                matchResults.appendChild(heading);
+
+                matches.forEach(match => {
+                    const result = document.createElement("p");
+                    result.textContent =
+                        `${match.item_name} — ${match.location}`;
+                    matchResults.appendChild(result);
+                });
+
+            } catch (error) {
+                matchResults.textContent = "Unable to find matches.";
+            }
+        });
+
+        card.append(matchButton, matchResults);
+
+        // Item image
         if (item.image) {
             const photo = document.createElement("img");
-
-            photo.src = "https://mfoundit.onrender.com/" + item.image;
+            photo.src = `${API}/${item.image}`;
             photo.alt = item.item_name;
             photo.style.width = "100%";
             photo.style.maxHeight = "200px";
             photo.style.objectFit = "cover";
-
             card.appendChild(photo);
         }
 
@@ -150,7 +241,7 @@ card.append(matchButton, matchResults);
     });
 }
 
-// Search, type and campus location filtering
+// Search and filters
 function filterItems() {
     const search = searchInput.value.toLowerCase();
     const type = filterType.value;
@@ -160,35 +251,35 @@ function filterItems() {
 
     const filtered = allItems.filter(item =>
         (
-            item.item_name.toLowerCase().includes(search) ||
-            item.category.toLowerCase().includes(search) ||
-            item.location.toLowerCase().includes(search)
+            (item.item_name || "").toLowerCase().includes(search) ||
+            (item.category || "").toLowerCase().includes(search) ||
+            (item.location || "").toLowerCase().includes(search)
         ) &&
         (type === "all" || item.item_type === type) &&
         (
             !actualLocation ||
-            item.location.toLowerCase() === actualLocation.toLowerCase()
+            (item.location || "").toLowerCase() ===
+            actualLocation.toLowerCase()
         )
     );
 
     displayItems(filtered);
 }
 
-// Search and filter events
 searchInput.addEventListener("input", filterItems);
 filterType.addEventListener("change", filterItems);
 
-// Submit claim to backend
-async function submitClaim(itemId, details) {
+// Submit claim
+async function submitClaim(itemId, details, name, phone, email, card) {
     const userId = sessionStorage.getItem("user_id");
 
     if (!userId) {
-        alert("Please log in first.");
+        showClaimMessage("Please log in first.", "error", card);
         return;
     }
 
     try {
-        const response = await fetch("https://mfoundit.onrender.com/claims", {
+        const response = await fetch(`${API}/claims`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -196,17 +287,40 @@ async function submitClaim(itemId, details) {
             body: JSON.stringify({
                 item_id: itemId,
                 user_id: userId,
-                claim_details: details
+                claim_details: details,
+                claimant_name: name,
+                claimant_phone: phone,
+                claimant_email: email
             })
         });
 
         const result = await response.json();
-        alert(result.message || result.error);
+
+        if (!response.ok) {
+            showClaimMessage(
+                result.error || "Claim submission failed.",
+                "error",
+                card
+            );
+            return;
+        }
+
+        showClaimMessage(
+            result.message || "Claim submitted successfully!",
+            "success",
+            card
+        );
 
     } catch (error) {
-        alert("Cannot connect to the server.");
+        console.error(error);
+
+        showClaimMessage(
+            "Cannot connect to the server.",
+            "error",
+            card
+        );
     }
 }
 
-// Start loading items
+// Start
 loadItems();

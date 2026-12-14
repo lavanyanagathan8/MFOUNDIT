@@ -1,5 +1,7 @@
 const form = document.getElementById("lostForm");
 const message = document.getElementById("message");
+const submitBtn = form.querySelector("button[type='submit']");   // NEW
+
 // AUTO-SELECT CAMPUS LOCATION FROM QR CODE
 const params = new URLSearchParams(window.location.search);
 const selectedLocation = params.get("location");
@@ -16,6 +18,8 @@ if (selectedLocation) {
 
 form.addEventListener("submit", async function(event) {
     event.preventDefault();
+    submitBtn.disabled = true;                 // NEW
+    message.textContent = "Submitting...";     // NEW
 
     const formData = new FormData();
 
@@ -25,6 +29,11 @@ form.addEventListener("submit", async function(event) {
     formData.append("category", document.getElementById("category").value);
     formData.append("location", document.getElementById("location").value);
     formData.append("item_date", document.getElementById("dateLost").value);
+
+    // REPORTER CONTACT DETAILS
+    formData.append("reporter_name", document.getElementById("reporterName").value);
+    formData.append("reporter_phone", document.getElementById("reporterPhone").value);
+    formData.append("reporter_email", document.getElementById("reporterEmail").value);
 
     const photo = document.getElementById("photo").files[0];
 
@@ -50,5 +59,7 @@ form.addEventListener("submit", async function(event) {
     } catch (error) {
         message.textContent = "Cannot connect to the server.";
         console.error(error);
+    } finally {                                // NEW
+        submitBtn.disabled = false;            // NEW
     }
 });

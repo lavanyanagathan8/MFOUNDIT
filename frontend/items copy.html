@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDIT | Browse Items</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="browse-layout">
+
+<aside class="browse-sidebar">
+    <div class="browse-brand">FOUNDIT<span>.</span></div>
+
+    <p class="browse-sidebar-label">CAMPUS MENU</p>
+
+    <nav class="browse-nav">
+        <a href="dashboard.html">⌂ &nbsp; Dashboard</a>
+        <a href="report-lost.html">⌕ &nbsp; Report Lost</a>
+        <a href="report-found.html">✦ &nbsp; Report Found</a>
+        <a href="items.html" class="active">▦ &nbsp; Browse Items</a>
+        <a href="my-claims.html">↗ &nbsp; My Claims</a>
+        <a href="returns.html">✓ &nbsp; Return Confirmations</a>
+    </nav>
+
+    <div class="browse-sidebar-bottom">
+        <a href="index.html">← Back to Home</a>
+        <a href="login.html">↪ Logout</a>
+    </div>
+</aside>
+
+<main class="browse-main">
+
+    <header class="browse-topbar">
+        <div>
+            <p class="browse-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
+            <h2>Campus Marketplace</h2>
+        </div>
+        <a href="dashboard.html" class="browse-dashboard-link">
+            My Dashboard →
+        </a>
+    </header>
+
+    <section class="browse-hero">
+        <div>
+            <p class="browse-hero-label">FOUNDIT · CAMPUS COLLECTION</p>
+            <h1>Every lost item<br>deserves to be found.</h1>
+            <p>Explore belongings reported by your campus community.</p>
+        </div>
+        <div class="browse-hero-symbol">⌕</div>
+    </section>
+
+    <section class="browse-content">
+
+        <div class="browse-heading">
+            <div>
+                <p class="browse-eyebrow">EXPLORE CAMPUS</p>
+                <h2>Find what you're looking for</h2>
+            </div>
+            <span class="browse-small-tag">CAMPUS ITEMS</span>
+        </div>
+
+        <div class="browse-search-area">
+            <span>⌕</span>
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search by item name, description or keyword..."
+            >
+        </div>
+
+        <div class="browse-filter-area">
+            <div>
+                <label for="filterType">Browse by status</label>
+                <select id="filterType">
+                    <option value="all">All Items</option>
+                    <option value="lost">Lost Items</option>
+                    <option value="found">Found Items</option>
+                </select>
+            </div>
+
+            <div class="browse-filter-note">
+                Explore reported items from around campus.
+            </div>
+        </div>
+
+        <div id="itemsContainer" class="items-grid">
+            <p>Loading items...</p>
+        </div>
+
+    </section>
+
+    <footer class="browse-footer">
+        FOUNDIT · CAMPUS LOST & FOUND
+    </footer>
+
+</main>
+
+<script src="items.js"></script>
+
+</body>
+</html>

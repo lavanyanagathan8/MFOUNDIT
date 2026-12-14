@@ -1,8 +1,9 @@
+// CONNECT FOUNDIT TO FLASK BACKEND
+const API = "http://127.0.0.1:5000";
 
-// Connect FOUNDIT frontend to Flask backend
 async function checkBackend() {
     try {
-        const response = await fetch("https://mfoundit.onrender.com");
+        const response = await fetch(API);
         const data = await response.json();
         console.log("Backend:", data);
     } catch (error) {
@@ -12,7 +13,21 @@ async function checkBackend() {
 
 checkBackend();
 
-// FOUNDIT INTERACTIVE CAMPUS MAP
+
+// LOGIN CHECK FOR REPORT BUTTONS
+function goToReport(page) {
+    const userId = sessionStorage.getItem("user_id");
+
+    if (!userId) {
+        sessionStorage.setItem("redirectAfterLogin", page);
+        window.location.href = "login.html";
+    } else {
+        window.location.href = page;
+    }
+}
+
+
+// INTERACTIVE CAMPUS MAP
 
 let currentCampusLocation = "Academic Block";
 
@@ -21,6 +36,7 @@ const locationAliases = {
     "Computer Labs": "Laboratories",
     "Parking Area": "Parking"
 };
+
 
 async function selectCampusLocation(location) {
     currentCampusLocation = location;
@@ -31,7 +47,8 @@ async function selectCampusLocation(location) {
         button.classList.remove("active");
     });
 
-    const selectedButton = [...document.querySelectorAll(".map-building")]
+    const selectedButton =
+        [...document.querySelectorAll(".map-building")]
         .find(button =>
             button.textContent.includes(location.toUpperCase())
         );
@@ -41,17 +58,20 @@ async function selectCampusLocation(location) {
     }
 
     try {
-        const response = await fetch("https://mfoundit.onrender.com/items");
+        const response = await fetch(`${API}/items`);
 
         if (!response.ok) {
             throw new Error("Could not load reports");
         }
 
         const items = await response.json();
-        const storedLocation = locationAliases[location] || location;
+
+        const storedLocation =
+            locationAliases[location] || location;
 
         const count = items.filter(item =>
-            item.location?.toLowerCase() === storedLocation.toLowerCase()
+            item.location?.toLowerCase() ===
+            storedLocation.toLowerCase()
         ).length;
 
         document.getElementById("locationCount").textContent =
@@ -71,27 +91,37 @@ async function selectCampusLocation(location) {
     }
 }
 
+
+// REPORT AT SELECTED LOCATION
 function reportAtLocation() {
-    window.location.href =
+    const page =
         "report-lost.html?location=" +
         encodeURIComponent(currentCampusLocation);
+
+    goToReport(page);
 }
 
+
+// LOAD CAMPUS MAP
 document.addEventListener("DOMContentLoaded", () => {
-    selectCampusLocation("Academic Block");
+    if (document.getElementById("selectedLocation")) {
+        selectCampusLocation("Academic Block");
+    }
 });
+
+
 // CONTACT FORM
 const messageForm = document.getElementById("messageForm");
 
 if (messageForm) {
-    messageForm.addEventListener("submit", async function (event) {
+    messageForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
         const formData = new FormData(messageForm);
         const data = Object.fromEntries(formData.entries());
 
         try {
-            const response = await fetch("https://mfoundit.onrender.com/contact", {
+            const response = await fetch(`${API}/contact`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -102,10 +132,14 @@ if (messageForm) {
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || "Unable to send message");
+                throw new Error(
+                    result.error || "Unable to send message"
+                );
             }
 
-            document.getElementById("contactSuccess").style.display = "block";
+            document.getElementById("contactSuccess").style.display =
+                "block";
+
             messageForm.reset();
 
         } catch (error) {
