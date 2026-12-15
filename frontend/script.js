@@ -1,5 +1,5 @@
 // CONNECT FOUNDIT TO FLASK BACKEND
-const API = "http://127.0.0.1:5000";
+const API = "https://mfoundit.onrender.com";
 
 async function checkBackend() {
     try {

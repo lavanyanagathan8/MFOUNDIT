@@ -10,7 +10,7 @@ async function loadReturns() {
 
     try {
         const response = await fetch(
-            `http://127.0.0.1:5000/returns/${userId}`
+            `https://mfoundit.onrender.com/returns/${userId}`
         );
 
         const returns = await response.json();
@@ -71,7 +71,7 @@ async function loadReturns() {
 
 async function confirmReturn(returnId) {
     const response = await fetch(
-        `http://127.0.0.1:5000/returns/${returnId}/confirm`,
+        `https://mfoundit.onrender.com/returns/${returnId}/confirm`,
         {
             method: "PUT",
             headers: {

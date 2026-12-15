@@ -11,7 +11,7 @@ async function loadClaims() {
 
     try {
         const response = await fetch(
-            `http://127.0.0.1:5000/claims/${userId}`
+            `https://mfoundit.onrender.com/claims/${userId}`
         );
 
         const claims = await response.json();
@@ -40,7 +40,7 @@ async function loadClaims() {
 
             if (claim.image) {
                 const photo = document.createElement("img");
-                photo.src = `http://127.0.0.1:5000/${claim.image}`;
+                photo.src = `https://mfoundit.onrender.com/${claim.image}`;
                 photo.alt = claim.item_name;
                 photo.onerror = () => photo.remove();
                 card.appendChild(photo);

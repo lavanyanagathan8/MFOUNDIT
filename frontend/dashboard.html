@@ -264,7 +264,7 @@ async function loadNotifications() {
 
     try {
         const response = await fetch(
-            `http://127.0.0.1:5000/notifications/${userId}`
+            `https://mfoundit.onrender.com/notifications/${userId}`
         );
 
         if (!response.ok) {
@@ -332,7 +332,7 @@ container.addEventListener("click", async function(event) {
 
     try {
         const response = await fetch(
-            `http://127.0.0.1:5000/notifications/${notificationId}/read`,
+            `https://mfoundit.onrender.com/notifications/${notificationId}/read`,
             {
                 method: "PUT",
                 headers: {

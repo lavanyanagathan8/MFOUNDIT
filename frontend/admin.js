@@ -4,7 +4,7 @@ let hotspotChart = null;
 const userId = sessionStorage.getItem("user_id");
 const userRole = sessionStorage.getItem("user_role");
 
-const API = "http://127.0.0.1:5000";
+const API = "https://mfoundit.onrender.com";
 
 function showMessage(message, type = "success") {
     let box = document.getElementById("adminStatusMessage");

@@ -14,7 +14,7 @@ forgotForm.addEventListener("submit", async function (event) {
     message.textContent = "Sending verification code...";
 
     try {
-        const response = await fetch("http://127.0.0.1:5000/forgot-password", {
+        const response = await fetch("https://mfoundit.onrender.com/forgot-password", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: userEmail })
@@ -40,7 +40,7 @@ resetForm.addEventListener("submit", async function (event) {
     const newPassword = document.getElementById("newPassword").value;
 
     try {
-        const response = await fetch("http://127.0.0.1:5000/reset-password", {
+        const response = await fetch("https://mfoundit.onrender.com/reset-password", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
