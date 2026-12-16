@@ -42,7 +42,7 @@ form.addEventListener("submit", async function(event) {
     }
 
     try {
-        const response = await fetch("https://mfoundit.onrender.com", {
+        const response = await fetch("https://mfoundit.onrender.com/items", {
             method: "POST",
             body: formData
         });
