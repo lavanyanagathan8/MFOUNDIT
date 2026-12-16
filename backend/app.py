@@ -34,7 +34,7 @@ This code is valid for 5 minutes.
 """
         )
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=5) as smtp:
             smtp.login(
                 os.getenv("EMAIL_ADDRESS"),
                 os.getenv("EMAIL_APP_PASSWORD")
@@ -96,7 +96,13 @@ def create_admin_notifications(cursor, item_id, message):
 
 def send_admin_emails(admin_emails, subject, message):
     for email in admin_emails:
-        send_admin_notification_email(email, subject, message)
+        try:
+            send_admin_notification_email(email, subject, message)
+        except Exception as e:
+            print("Admin email failed for", email, ":", e)
+
+    return True
+
         # SAVE CLAIM STATUS HISTORY
 def record_claim_status(cursor, claim_id, status, description):
     cursor.execute("""
