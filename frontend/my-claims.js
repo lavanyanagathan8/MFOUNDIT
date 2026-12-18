@@ -68,19 +68,21 @@ async function loadClaims() {
 
            // REPORTER CONTACT DETAILS
 const contactHeading = document.createElement("h4");
-contactHeading.textContent = "Reporter Contact Details";
+contactHeading.textContent = claim.status === "approved"
+    ? "Reporter Contact Details"
+    : "Reporter Contact Details (shown after your claim is approved)";
 
 const reporterName = document.createElement("p");
 reporterName.textContent =
-    "Name: " + (claim.reporter_name || "Not available");
+    "Name: " + (claim.reporter_name || (claim.status === "approved" ? "Not available" : "Hidden until approved"));
 
 const reporterPhone = document.createElement("p");
 reporterPhone.textContent =
-    "Phone: " + (claim.reporter_phone || "Not available");
+    "Phone: " + (claim.reporter_phone || (claim.status === "approved" ? "Not available" : "Hidden until approved"));
 
 const reporterEmail = document.createElement("p");
 reporterEmail.textContent =
-    "Email: " + (claim.reporter_email || "Not available");
+    "Email: " + (claim.reporter_email || (claim.status === "approved" ? "Not available" : "Hidden until approved"));
 
 // ADD CLAIM DETAILS
 card.append(
