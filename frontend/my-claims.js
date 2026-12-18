@@ -1,4 +1,3 @@
-
 const container = document.getElementById("claimsContainer");
 
 async function loadClaims() {
@@ -40,7 +39,9 @@ async function loadClaims() {
 
             if (claim.image) {
                 const photo = document.createElement("img");
-                photo.src = `https://mfoundit.onrender.com/${claim.image}`;
+                photo.src = claim.image.startsWith("http")
+                    ? claim.image
+                    : `https://mfoundit.onrender.com/${claim.image}`;
                 photo.alt = claim.item_name;
                 photo.onerror = () => photo.remove();
                 card.appendChild(photo);
