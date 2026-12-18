@@ -10,6 +10,8 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 import smtplib
 import random
+import cloudinary
+import cloudinary.uploader
 from email.message import EmailMessage
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
@@ -17,6 +19,11 @@ from datetime import datetime, timedelta
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = Flask(__name__)
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET")
+)
 CORS(app)
 # Temporary password reset storage
 reset_codes = {}
@@ -429,22 +436,18 @@ def report_item():
                 "duplicates": duplicates
             }), 409
 
-        # Upload image
+               # Upload image to Cloudinary
         photo = request.files.get("image")
         image_path = None
 
         if photo and photo.filename:
-            upload_folder = os.path.join(
-                os.path.dirname(__file__), "uploads"
+            result = cloudinary.uploader.upload(
+                photo,
+                folder="foundit"
             )
-            os.makedirs(upload_folder, exist_ok=True)
+            image_path = result["secure_url"]
 
-            filename = secure_filename(photo.filename)
-            filename = str(uuid.uuid4()) + "_" + filename
-
-            photo.save(os.path.join(upload_folder, filename))
-            image_path = "uploads/" + filename
-
+        # Insert lost item
         # Insert lost item
         cursor.execute("""
             INSERT INTO Items
@@ -556,21 +559,16 @@ def report_found_item():
                 "duplicates": duplicates
             }), 409
 
-        # IMAGE UPLOAD
+               # IMAGE UPLOAD TO CLOUDINARY
         photo = request.files.get("image")
         image_path = None
 
         if photo and photo.filename:
-            upload_folder = os.path.join(
-                os.path.dirname(__file__), "uploads"
+            result = cloudinary.uploader.upload(
+                photo,
+                folder="foundit"
             )
-            os.makedirs(upload_folder, exist_ok=True)
-
-            filename = secure_filename(photo.filename)
-            filename = str(uuid.uuid4()) + "_" + filename
-
-            photo.save(os.path.join(upload_folder, filename))
-            image_path = "uploads/" + filename
+            image_path = result["secure_url"]
 
         # INSERT ITEM
         cursor.execute("""

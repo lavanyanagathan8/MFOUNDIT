@@ -226,18 +226,20 @@ function displayItems(items) {
 
         card.append(matchButton, matchResults);
 
-        // Item image
-        if (item.image) {
-            const photo = document.createElement("img");
-            photo.src = `${API}/${item.image}`;
-            photo.alt = item.item_name;
-            photo.style.width = "100%";
-            photo.style.maxHeight = "200px";
-            photo.style.objectFit = "cover";
-            card.appendChild(photo);
-        }
+       // Item image
+if (item.image) {
+    const photo = document.createElement("img");
+    photo.src = item.image.startsWith("http")
+        ? item.image
+        : `${API}/${item.image}`;
 
-        container.appendChild(card);
+    photo.alt = item.item_name;
+    photo.style.width = "100%";
+    photo.style.maxHeight = "200px";
+    photo.style.objectFit = "cover";
+    card.appendChild(photo);
+}
+  container.appendChild(card);
     });
 }
 
@@ -321,6 +323,6 @@ async function submitClaim(itemId, details, name, phone, email, card) {
         );
     }
 }
-
+    
 // Start
 loadItems();
