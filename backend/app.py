@@ -614,11 +614,15 @@ def report_found_item():
         db.commit()
 
         # ADMIN EMAIL
-        send_admin_emails(
-            admin_emails,
-            "New Found Item Report",
-            admin_message
-        )
+                # ADMIN EMAIL
+        try:
+            send_admin_emails(
+                admin_emails,
+                "New Found Item Report",
+                admin_message
+            )
+        except Exception as email_error:
+            print("ADMIN EMAIL ERROR:", email_error)
 
         return jsonify({
             "message": "Found item reported successfully!"
