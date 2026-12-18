@@ -1,5 +1,6 @@
 import time
 import os
+import threading
 import uuid
 import mysql.connector
 from mysql.connector.pooling import MySQLConnectionPool
@@ -62,7 +63,7 @@ def send_admin_notification_email(receiver_email, subject, message):
         msg["To"] = receiver_email
         msg.set_content(message)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
             smtp.login(
                 os.getenv("EMAIL_ADDRESS"),
                 os.getenv("EMAIL_APP_PASSWORD")
@@ -102,12 +103,16 @@ def create_admin_notifications(cursor, item_id, message):
 
 
 def send_admin_emails(admin_emails, subject, message):
-    for email in admin_emails:
-        try:
-            send_admin_notification_email(email, subject, message)
-        except Exception as e:
-            print("Admin email failed for", email, ":", e)
+    # Send in a background thread so a slow/blocked SMTP server
+    # never makes the user's request hang or fail.
+    def _worker():
+        for email in admin_emails:
+            try:
+                send_admin_notification_email(email, subject, message)
+            except Exception as e:
+                print("Admin email failed for", email, ":", e)
 
+    threading.Thread(target=_worker, daemon=True).start()
     return True
 
         # SAVE CLAIM STATUS HISTORY
@@ -147,7 +152,13 @@ def init_pool():
     print("FOUNDIT: pool ready")
 
 def get_db_connection():
-    return connection_pool.get_connection()
+    conn = connection_pool.get_connection()
+    try:
+        # Reconnect if the idle connection was dropped (common after Render sleeps)
+        conn.ping(reconnect=True, attempts=3, delay=1)
+    except Exception:
+        pass
+    return conn
 init_pool()
 
 
@@ -244,7 +255,7 @@ def home():
 # REGISTER
 @app.route("/register", methods=["POST"])
 def register():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     name = data.get("name", "").strip()
     email = data.get("email", "").strip().lower()
@@ -342,7 +353,7 @@ def add_admin():
 # LOGIN
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
@@ -1266,7 +1277,16 @@ def delete_admin_report(item_id):
         if not cursor.fetchone():
             return jsonify({"error": "Report not found"}), 404
 
-        # Delete reporter contact first
+        # Delete dependent rows first (avoid foreign key errors)
+        cursor.execute(
+            "DELETE FROM ClaimStatusHistory WHERE claim_id IN "
+            "(SELECT claim_id FROM Claims WHERE item_id = %s)", (item_id,))
+        cursor.execute(
+            "DELETE FROM ClaimantContacts WHERE claim_id IN "
+            "(SELECT claim_id FROM Claims WHERE item_id = %s)", (item_id,))
+        cursor.execute("DELETE FROM Claims WHERE item_id = %s", (item_id,))
+        cursor.execute("DELETE FROM Returns WHERE item_id = %s", (item_id,))
+        cursor.execute("DELETE FROM Notifications WHERE item_id = %s", (item_id,))
         cursor.execute(
             "DELETE FROM ReporterContacts WHERE item_id = %s",
             (item_id,)
@@ -1659,6 +1679,11 @@ def confirm_return(return_id):
             return jsonify({"error": "Return record not found"}), 404
 
         finder_id, owner_id, finder_done, owner_done, item_id = record
+
+        try:
+            user_id = int(user_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid user"}), 400
 
         if user_id == finder_id:
             cursor.execute("""
