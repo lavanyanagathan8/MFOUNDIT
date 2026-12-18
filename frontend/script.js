@@ -31,11 +31,7 @@ function goToReport(page) {
 
 let currentCampusLocation = "Academic Block";
 
-const locationAliases = {
-    "Academic Block": "Main Building",
-    "Computer Labs": "Laboratories",
-    "Parking Area": "Parking"
-};
+const locationAliases = {};
 
 
 async function selectCampusLocation(location) {
