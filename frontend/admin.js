@@ -259,14 +259,7 @@ async function loadAdminReports() {
 
             card.append(title, type, location, status);
 
-            if (report.image) {
-                const photo = document.createElement("img");
-                photo.src = `${API}/${report.image}`;
-                photo.alt = report.item_name;
-                photo.style.cssText =
-                    "width:250px;height:180px;object-fit:contain;background:#F5F3EC;border-radius:8px;display:block;margin-top:12px;";
-                card.appendChild(photo);
-            }
+          
 
                         if (report.image) {
                 const photo = document.createElement("img");
