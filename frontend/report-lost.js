@@ -1,65 +1,143 @@
-const form = document.getElementById("lostForm");
-const message = document.getElementById("message");
-const submitBtn = form.querySelector("button[type='submit']");   // NEW
+const container = document.getElementById("claimsContainer");
 
-// AUTO-SELECT CAMPUS LOCATION FROM QR CODE
-const params = new URLSearchParams(window.location.search);
-const selectedLocation = params.get("location");
-const locationDropdown = document.getElementById("location");
+async function loadClaims() {
+    const userId = sessionStorage.getItem("user_id");
 
-if (selectedLocation) {
-    const optionExists = Array.from(locationDropdown.options)
-        .some(option => option.value === selectedLocation || option.text === selectedLocation);
-
-    if (optionExists) {
-        locationDropdown.value = selectedLocation;
-    }
-}
-
-form.addEventListener("submit", async function(event) {
-    event.preventDefault();
-    submitBtn.disabled = true;                 // NEW
-    message.textContent = "Submitting...";     // NEW
-
-    const formData = new FormData();
-
-    formData.append("user_id", sessionStorage.getItem("user_id"));
-    formData.append("item_name", document.getElementById("itemName").value);
-    formData.append("description", document.getElementById("description").value);
-    formData.append("category", document.getElementById("category").value);
-    formData.append("location", document.getElementById("location").value);
-    formData.append("item_date", document.getElementById("dateLost").value);
-
-    // REPORTER CONTACT DETAILS
-    formData.append("reporter_name", document.getElementById("reporterName").value);
-    formData.append("reporter_phone", document.getElementById("reporterPhone").value);
-    formData.append("reporter_email", document.getElementById("reporterEmail").value);
-
-    const photo = document.getElementById("photo").files[0];
-
-    if (photo) {
-        formData.append("image", photo);
+    if (!userId) {
+        container.textContent = "Please log in to view your claims.";
+        return;
     }
 
     try {
-        const response = await fetch("https://mfoundit.onrender.com/items", {
-            method: "POST",
-            body: formData
-        });
+        const response = await fetch(
+            `https://mfoundit.onrender.com/claims/${userId}`
+        );
 
-        const result = await response.json();
+        const claims = await response.json();
 
-        if (response.ok) {
-            message.textContent = "Lost item reported successfully!";
-            form.reset();
-        } else {
-            message.textContent = result.error || "Unable to submit report.";
+        container.innerHTML = "";
+
+        if (!response.ok) {
+            container.textContent = claims.error || "Unable to load claims.";
+            return;
         }
 
+        if (claims.length === 0) {
+            container.textContent = "You haven't submitted any claims yet.";
+            return;
+        }
+
+        let pending = 0;
+        let resolved = 0;
+
+        claims.forEach(claim => {
+            if (claim.status === "pending") pending++;
+            else resolved++;
+
+            const card = document.createElement("div");
+            card.className = "claim-card";
+
+            if (claim.image) {
+                const photo = document.createElement("img");
+                photo.src = claim.image.startsWith("http")
+                    ? claim.image
+                    : `https://mfoundit.onrender.com/${claim.image}`;
+                photo.alt = claim.item_name;
+                photo.onerror = () => photo.remove();
+                card.appendChild(photo);
+            }
+
+            const title = document.createElement("h3");
+            title.textContent = claim.item_name;
+
+            const details = document.createElement("p");
+            details.textContent = "Claim details: " + claim.claim_details;
+
+            const location = document.createElement("p");
+            location.textContent = "Location: " + (claim.location || "Not specified");
+
+            const date = document.createElement("p");
+            const formattedDate = claim.created_at
+                ? new Date(claim.created_at).toLocaleDateString("en-IN")
+                : "Not available";
+            date.textContent = "Submitted: " + formattedDate;
+
+            const status = document.createElement("span");
+            status.className = "claim-status " + claim.status.toLowerCase();
+            status.textContent = claim.status.toUpperCase();
+
+           // REPORTER CONTACT DETAILS
+const contactHeading = document.createElement("h4");
+contactHeading.textContent = "Reporter Contact Details";
+
+const reporterName = document.createElement("p");
+reporterName.textContent =
+    "Name: " + (claim.reporter_name || "Not available");
+
+const reporterPhone = document.createElement("p");
+reporterPhone.textContent =
+    "Phone: " + (claim.reporter_phone || "Not available");
+
+const reporterEmail = document.createElement("p");
+reporterEmail.textContent =
+    "Email: " + (claim.reporter_email || "Not available");
+
+// ADD CLAIM DETAILS
+card.append(
+    title,
+    details,
+    location,
+    date,
+    status,
+    contactHeading,
+    reporterName,
+    reporterPhone,
+    reporterEmail
+);
+
+// CLAIM STATUS TIMELINE
+const timelineHeading = document.createElement("h4");
+timelineHeading.textContent = "Claim Status Timeline";
+card.appendChild(timelineHeading);
+
+const timeline = document.createElement("div");
+timeline.className = "claim-timeline";
+
+if (claim.history && claim.history.length > 0) {
+    claim.history.forEach(entry => {
+        const event = document.createElement("div");
+        event.className = "timeline-event";
+
+        const eventStatus = document.createElement("strong");
+        eventStatus.textContent = entry.status.toUpperCase();
+
+        const eventDescription = document.createElement("p");
+        eventDescription.textContent = entry.description || "";
+
+        const eventDate = document.createElement("small");
+        eventDate.textContent = entry.created_at
+            ? new Date(entry.created_at).toLocaleString("en-IN")
+            : "";
+
+        event.append(eventStatus, eventDescription, eventDate);
+        timeline.appendChild(event);
+    });
+} else {
+    timeline.textContent = "No timeline updates available.";
+}
+
+card.appendChild(timeline);
+container.appendChild(card);
+        });
+
+        document.getElementById("totalClaims").textContent = claims.length;
+        document.getElementById("pendingClaims").textContent = pending;
+        document.getElementById("resolvedClaims").textContent = resolved;
+
     } catch (error) {
-        message.textContent = "Cannot connect to the server.";
+        container.textContent = "Cannot connect to the server.";
         console.error(error);
-    } finally {                                // NEW
-        submitBtn.disabled = false;            // NEW
     }
-});
+}
+
+loadClaims();
