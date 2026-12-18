@@ -4,7 +4,7 @@ async function loadClaims() {
     const userId = sessionStorage.getItem("user_id");
 
     if (!userId) {
-        container.textContent = "Please log in to view your claims.";
+        container.textContent = "Please log in to view your claims."; 
         return;
     }
 
