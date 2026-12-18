@@ -789,7 +789,7 @@ def get_items():
         query_start = time.time()
 
         cursor.execute("""
-            SELECT item_id, item_name, description, category,
+            SELECT item_id, user_id, item_name, description, category,
                    item_type, location, item_date, image, status
             FROM Items
             ORDER BY created_at DESC
