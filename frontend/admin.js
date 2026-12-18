@@ -268,14 +268,18 @@ async function loadAdminReports() {
                 card.appendChild(photo);
             }
 
-            if (report.status !== "returned") {
-                const returnBtn = document.createElement("button");
-                returnBtn.textContent = "Mark as Returned";
+                        if (report.image) {
+                const photo = document.createElement("img");
 
-                returnBtn.onclick = () =>
-                    updateReport(report.item_id, "return");
+                photo.src = report.image.startsWith("http")
+                    ? report.image
+                    : `${API}/${report.image}`;
 
-                card.appendChild(returnBtn);
+                photo.alt = report.item_name;
+                photo.style.cssText =
+                    "width:250px;height:180px;object-fit:contain;background:#F5F3EC;border-radius:8px;display:block;margin-top:12px;";
+
+                card.appendChild(photo);
             }
 
             const deleteBtn = document.createElement("button");
