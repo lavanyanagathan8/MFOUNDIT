@@ -9,11 +9,7 @@ let allItems = [];
 const params = new URLSearchParams(window.location.search);
 const selectedLocation = params.get("location");
 
-const locationAliases = {
-    "Academic Block": "Main Building",
-    "Computer Labs": "Laboratories",
-    "Parking Area": "Parking"
-};
+const locationAliases = {};
 
 // Show message inside the claimed item card
 function showClaimMessage(message, type, card) {
