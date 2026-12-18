@@ -162,6 +162,47 @@ def get_db_connection():
 init_pool()
 
 
+# SMART MATCH SCORING (shared by notifications and "Find Possible Matches")
+STOP_WORDS = {
+    "the", "and", "with", "for", "from", "this", "that", "was", "has", "have",
+    "lost", "found", "near", "item", "left", "black", "white", "small", "big",
+    "color", "colour", "one", "my", "a", "an", "in", "on", "of", "at", "is"
+}
+
+def _tokens(text):
+    words = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {w for w in words if len(w) >= 3 and w not in STOP_WORDS}
+
+def match_score(a, b):
+    """Return a score for how likely two reports (lost vs found) are the same item.
+    a and b are dicts with item_name, description, category, location."""
+    name_a = (a.get("item_name") or "").lower().strip()
+    name_b = (b.get("item_name") or "").lower().strip()
+
+    # Text similarity is REQUIRED: same category alone is not a match
+    text_score = 0
+    if name_a and name_b and (name_a in name_b or name_b in name_a):
+        text_score += 4
+    elif _tokens(name_a) & _tokens(name_b):
+        text_score += 4
+
+    words_a = _tokens(name_a) | _tokens(a.get("description"))
+    words_b = _tokens(name_b) | _tokens(b.get("description"))
+    text_score += min(len(words_a & words_b), 3)
+
+    if text_score == 0:
+        return 0
+
+    score = text_score
+    if (a.get("category") or "") == (b.get("category") or ""):
+        score += 2
+    if (a.get("location") or "") == (b.get("location") or ""):
+        score += 1
+    return score
+
+MATCH_THRESHOLD = 5
+
+
 # CHECK DUPLICATE REPORTS
 def find_duplicate_reports(cursor, item_name, category, location, item_type):
     cursor.execute("""
@@ -196,12 +237,12 @@ def find_duplicate_reports(cursor, item_name, category, location, item_type):
 # CREATE MATCH NOTIFICATIONS
 def create_match_notifications(cursor, new_item_id, user_id,
                                 item_name, category, location,
-                                item_type):
+                                item_type, description=""):
 
     opposite_type = "found" if item_type == "lost" else "lost"
 
     cursor.execute("""
-        SELECT item_id, user_id, item_name, category, location
+        SELECT item_id, user_id, item_name, category, location, description
         FROM Items
         WHERE item_type = %s
           AND status = 'reported'
@@ -210,20 +251,18 @@ def create_match_notifications(cursor, new_item_id, user_id,
 
     candidates = cursor.fetchall()
 
+    new_item = {
+        "item_name": item_name, "description": description,
+        "category": category, "location": location
+    }
+
     for item in candidates:
-        score = 0
+        other = {
+            "item_name": item[2], "category": item[3],
+            "location": item[4], "description": item[5]
+        }
 
-        if item[3] == category:
-            score += 3
-
-        if item[4] == location:
-            score += 2
-
-        if (item_name.lower() in item[2].lower()
-                or item[2].lower() in item_name.lower()):
-            score += 3
-
-        if score >= 3:
+        if match_score(new_item, other) >= MATCH_THRESHOLD:
             cursor.execute("""
                 INSERT INTO Notifications (user_id, item_id, message)
                 VALUES (%s, %s, %s)
@@ -231,7 +270,7 @@ def create_match_notifications(cursor, new_item_id, user_id,
                 item[1],
                 new_item_id,
                 "A possible match was found for your reported item: "
-                + item_name
+                + item[2]
             ))
 
             cursor.execute("""
@@ -241,7 +280,7 @@ def create_match_notifications(cursor, new_item_id, user_id,
                 user_id,
                 item[0],
                 "A possible match was found for your reported item: "
-                + item[2]
+                + item_name
             ))
 
 
@@ -490,7 +529,8 @@ def report_item():
             item_name,
             category,
             location,
-            "lost"
+            "lost",
+            description
         )
 
         # Admin notifications
@@ -612,7 +652,8 @@ def report_found_item():
             item_name,
             category,
             location,
-            "found"
+            "found",
+            description
         )
 
         # ADMIN NOTIFICATIONS
@@ -819,12 +860,14 @@ def get_items():
 # SMART ITEM MATCHING
 @app.route("/items/matches/<int:item_id>", methods=["GET"])
 def get_item_matches(item_id):
+    db = None
+    cursor = None
     try:
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
 
         cursor.execute("""
-            SELECT item_name, category, item_type, location
+            SELECT item_name, description, category, item_type, location
             FROM Items
             WHERE item_id = %s
         """, (item_id,))
@@ -832,8 +875,6 @@ def get_item_matches(item_id):
         target = cursor.fetchone()
 
         if not target:
-            cursor.close()
-            db.close()
             return jsonify({"error": "Item not found"}), 404
 
         opposite_type = "found" if target["item_type"] == "lost" else "lost"
@@ -847,38 +888,27 @@ def get_item_matches(item_id):
               AND item_id != %s
         """, (opposite_type, item_id))
 
-        candidates = cursor.fetchall()
-
         matches = []
 
-        for item in candidates:
-            score = 0
-
-            if item["category"] == target["category"]:
-                score += 3
-
-            if item["location"] == target["location"]:
-                score += 2
-
-            target_name = target["item_name"].lower()
-            candidate_name = item["item_name"].lower()
-
-            if target_name in candidate_name or candidate_name in target_name:
-                score += 3
-
-            if score >= 3:
+        for item in cursor.fetchall():
+            score = match_score(target, item)
+            if score >= MATCH_THRESHOLD:
                 item["match_score"] = score
                 matches.append(item)
 
         matches.sort(key=lambda x: x["match_score"], reverse=True)
 
-        cursor.close()
-        db.close()
+        return jsonify(matches[:10]), 200
 
-        return jsonify(matches), 200
-
-    except Exception:
+    except Exception as e:
+        print("MATCH ERROR:", e)
         return jsonify({"error": "Unable to find matches"}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if db:
+            db.close()
 
 # SUBMIT CLAIM
 
@@ -927,6 +957,7 @@ def create_claim():
         cursor.execute("""
             SELECT claim_id FROM Claims
             WHERE item_id = %s AND user_id = %s
+              AND status IN ('pending', 'approved')
         """, (item_id, user_id))
 
         if cursor.fetchone():
@@ -1021,6 +1052,13 @@ def get_my_claims(user_id):
         """, (user_id,))
 
         claims = cursor.fetchall()
+
+        # Finder's contact details are private until the admin approves the claim
+        for claim in claims:
+            if claim["status"] != "approved":
+                claim["reporter_name"] = None
+                claim["reporter_phone"] = None
+                claim["reporter_email"] = None
 
         # FETCH TIMELINE HISTORY
         for claim in claims:
@@ -1444,6 +1482,17 @@ def update_claim_status(claim_id):
             action,
             "Claim " + action + " by admin"
         )
+
+        cursor.execute("SELECT item_name FROM Items WHERE item_id = %s", (item_id,))
+        named = cursor.fetchone()
+        claimed_item_name = named[0] if named else "your item"
+        cursor.execute("""
+            INSERT INTO Notifications (user_id, item_id, message)
+            VALUES (%s, %s, %s)
+        """, (
+            claim_user_id, item_id,
+            "Your claim for " + claimed_item_name + " was " + action + "."
+        ))
 
         if action == "approved":
             record_claim_status(
