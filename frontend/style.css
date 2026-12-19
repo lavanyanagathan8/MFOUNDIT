@@ -5104,3 +5104,181 @@ body {
     font-size: 13px;
     font-weight: 600;
 }
+
+/* =================================
+   CAMPUS ANALYTICS (neat layout)
+================================= */
+
+#hotspots .analytics-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+#hotspots .kpi-card {
+    background: #FAFAF6;
+    border: 1px solid #E1E5DE;
+    border-radius: 13px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+#hotspots .kpi-label {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7C867E;
+}
+
+#hotspots .kpi-value {
+    font-size: 24px;
+    line-height: 1.2;
+    color: #173F35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#hotspots .kpi-sub {
+    font-size: 13px;
+    color: #7C867E;
+}
+
+#hotspots .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 0;
+}
+
+#hotspots .analytics-card {
+    background: #FAFAF6;
+    border: 1px solid #E1E5DE;
+    border-radius: 13px;
+    padding: 22px;
+    height: auto;
+    box-shadow: none;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+#hotspots .analytics-card h3 {
+    color: #173F35;
+    font-size: 16px;
+    margin: 0 0 4px;
+}
+
+#hotspots .analytics-note {
+    color: #7C867E;
+    font-size: 13px;
+    margin: 0 0 16px;
+}
+
+#hotspots .chart-box {
+    position: relative;
+    height: 280px;
+    width: 100%;
+}
+
+#hotspots .chart-box canvas {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none;
+}
+
+#hotspots .analytics-ranking {
+    margin-top: 20px;
+}
+
+#hotspots .hotspot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+#hotspots .hotspot-row {
+    display: grid;
+    grid-template-columns: 28px minmax(110px, 190px) 1fr 42px;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+}
+
+#hotspots .hotspot-rank {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #E9F0EB;
+    color: #173F35;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#hotspots .hotspot-name {
+    color: #173F35;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#hotspots .hotspot-track {
+    display: flex;
+    height: 12px;
+    background: #E9ECE6;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+#hotspots .hotspot-lost  { background: #E6A17E; }
+#hotspots .hotspot-found { background: #173F35; }
+
+#hotspots .hotspot-total {
+    text-align: right;
+    font-weight: 700;
+    color: #173F35;
+}
+
+#hotspots .hotspot-legend {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: #7C867E;
+    margin-top: 4px;
+}
+
+#hotspots .hotspot-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+}
+
+#hotspots .analytics-empty {
+    color: #7C867E;
+    font-size: 14px;
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    #hotspots .analytics-kpis,
+    #hotspots .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    #hotspots .hotspot-row {
+        grid-template-columns: 26px 1fr 36px;
+    }
+    #hotspots .hotspot-track {
+        grid-column: 2 / 4;
+    }
+}
