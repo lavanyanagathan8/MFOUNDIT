@@ -223,6 +223,140 @@ async function updateClaim(claimId, status) {
 }
 
 // REPORT MANAGEMENT
+let allAdminReports = [];
+let reportTypeFilter = "all";
+
+function formatReportDate(value) {
+    if (!value) return "No date";
+    const date = new Date(value);
+    if (isNaN(date)) return "No date";
+    return date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+    });
+}
+
+function displayAdminReports() {
+    const list = document.getElementById("reportList");
+    const count = document.getElementById("reportCount");
+    const search = (document.getElementById("reportSearch")?.value || "")
+        .trim().toLowerCase();
+
+    if (!list) return;
+
+    const filtered = allAdminReports.filter(report => {
+        const typeOk =
+            reportTypeFilter === "all" ||
+            (report.item_type || "").toLowerCase() === reportTypeFilter;
+
+        const text = [
+            report.item_name, report.category, report.location,
+            report.status, report.description
+        ].join(" ").toLowerCase();
+
+        return typeOk && text.includes(search);
+    });
+
+    count.textContent =
+        filtered.length + (filtered.length === 1 ? " report" : " reports");
+
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "report-empty";
+        empty.textContent = "No matching reports found.";
+        list.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach(report => {
+        const type = (report.item_type || "").toLowerCase();
+        const status = (report.status || "reported").toLowerCase();
+
+        const card = document.createElement("div");
+        card.className = "report-card";
+
+        // IMAGE
+        const imageBox = document.createElement("div");
+        imageBox.className = "report-image";
+
+        if (report.image) {
+            const photo = document.createElement("img");
+            photo.src = report.image.startsWith("http")
+                ? report.image
+                : `${API}/${report.image}`;
+            photo.alt = report.item_name || "Item photo";
+            photo.loading = "lazy";
+            imageBox.appendChild(photo);
+        } else {
+            imageBox.textContent = "No photo";
+            imageBox.classList.add("no-photo");
+        }
+
+        // BODY
+        const body = document.createElement("div");
+        body.className = "report-body";
+
+        const badges = document.createElement("div");
+        badges.className = "report-badges";
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "report-badge " + (type === "found" ? "found" : "lost");
+        typeBadge.textContent = type === "found" ? "Found" : "Lost";
+
+        const statusBadge = document.createElement("span");
+        statusBadge.className = "report-badge status-" + status.replace(/[^a-z]/g, "");
+        statusBadge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
+        badges.append(typeBadge, statusBadge);
+
+        const title = document.createElement("h3");
+        title.textContent = report.item_name || "Unnamed item";
+
+        const details = document.createElement("div");
+        details.className = "report-details";
+
+        [
+            ["Category", report.category],
+            ["Location", report.location],
+            ["Date", formatReportDate(report.item_date)]
+        ].forEach(([label, value]) => {
+            const row = document.createElement("div");
+            row.className = "report-row";
+
+            const key = document.createElement("span");
+            key.className = "report-key";
+            key.textContent = label;
+
+            const val = document.createElement("span");
+            val.className = "report-val";
+            val.textContent = value || "Not provided";
+
+            row.append(key, val);
+            details.appendChild(row);
+        });
+
+        // REMOVE BUTTON (two-click confirmation)
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "report-remove";
+        deleteBtn.textContent = "Remove Report";
+
+        deleteBtn.onclick = () => askInlineConfirmation(
+            deleteBtn,
+            "Click again to permanently remove this report.",
+            () => updateReport(report.item_id, "delete")
+        );
+
+        body.append(badges, title, details, deleteBtn);
+        card.append(imageBox, body);
+        list.appendChild(card);
+    });
+}
+
 async function loadAdminReports() {
     const container = document.getElementById("reportsContainer");
     if (!container) return;
@@ -232,62 +366,63 @@ async function loadAdminReports() {
             `${API}/admin/reports?user_id=${userId}`
         );
 
-        if (!response.ok) throw new Error();
+        if (!response.ok) throw new Error("Request failed");
 
-        const reports = await response.json();
+        allAdminReports = await response.json();
+
+        // Keep the search text and filter if the list is reloaded
+        const oldSearch = document.getElementById("reportSearch")?.value || "";
+
         container.innerHTML = "";
 
-        if (reports.length === 0) {
-            container.textContent = "No reports available.";
+        const toolbar = document.createElement("div");
+        toolbar.className = "report-toolbar";
+
+        const search = document.createElement("input");
+        search.type = "text";
+        search.id = "reportSearch";
+        search.value = oldSearch;
+        search.placeholder = "Search by item, category, location or status...";
+        search.addEventListener("input", displayAdminReports);
+
+        const filters = document.createElement("div");
+        filters.className = "report-filters";
+
+        [["all", "All"], ["lost", "Lost"], ["found", "Found"]].forEach(([value, label]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.className =
+                "report-filter" + (value === reportTypeFilter ? " active" : "");
+            button.addEventListener("click", () => {
+                reportTypeFilter = value;
+                filters.querySelectorAll("button").forEach(b =>
+                    b.classList.toggle("active", b === button)
+                );
+                displayAdminReports();
+            });
+            filters.appendChild(button);
+        });
+
+        const count = document.createElement("span");
+        count.id = "reportCount";
+        count.className = "report-count";
+
+        toolbar.append(search, filters, count);
+
+        const list = document.createElement("div");
+        list.id = "reportList";
+        list.className = "report-grid";
+
+        container.append(toolbar, list);
+
+        if (allAdminReports.length === 0) {
+            count.textContent = "0 reports";
+            list.textContent = "No reports available.";
             return;
         }
 
-        reports.forEach(report => {
-            const card = document.createElement("div");
-            card.className = "admin-card";
-
-            const title = document.createElement("h3");
-            title.textContent = report.item_name;
-
-            const type = document.createElement("p");
-            type.textContent = "Type: " + report.item_type;
-
-            const location = document.createElement("p");
-            location.textContent = "Location: " + report.location;
-
-            const status = document.createElement("p");
-            status.textContent = "Status: " + report.status;
-
-            card.append(title, type, location, status);
-
-          
-
-                        if (report.image) {
-                const photo = document.createElement("img");
-
-                photo.src = report.image.startsWith("http")
-                    ? report.image
-                    : `${API}/${report.image}`;
-
-                photo.alt = report.item_name;
-                photo.style.cssText =
-                    "width:250px;height:180px;object-fit:contain;background:#F5F3EC;border-radius:8px;display:block;margin-top:12px;";
-
-                card.appendChild(photo);
-            }
-
-            const deleteBtn = document.createElement("button");
-            deleteBtn.textContent = "Remove Report";
-
-            deleteBtn.onclick = () => askInlineConfirmation(
-                deleteBtn,
-                "Click again to permanently remove this report.",
-                () => updateReport(report.item_id, "delete")
-            );
-
-            card.appendChild(deleteBtn);
-            container.appendChild(card);
-        });
+        displayAdminReports();
     } catch (error) {
         console.error(error);
         container.textContent = "Could not load reports.";
