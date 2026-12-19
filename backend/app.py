@@ -156,6 +156,10 @@ def get_db_connection():
     try:
         # Reconnect if the idle connection was dropped (common after Render sleeps)
         conn.ping(reconnect=True, attempts=3, delay=1)
+        # End any old transaction left on this pooled connection. Without this,
+        # the connection keeps showing an OLD snapshot of the data, so newly
+        # added reports do not appear in Browse Items.
+        conn.rollback()
     except Exception:
         pass
     return conn
@@ -327,11 +331,26 @@ def register():
 
         return jsonify({"message": "Registration successful!"}), 201
 
-    except mysql.connector.Error:
+    except mysql.connector.Error as e:
+        print("REGISTER ERROR:", e.errno, e)
+
+        # 1062 = duplicate email or student/staff ID
+        if e.errno == 1062:
+            return jsonify({
+                "error": "An account with this email or ID already exists."
+            }), 409
+
+        # 1265 / 1366 = role value not accepted by the database column
+        if e.errno in (1265, 1366):
+            return jsonify({
+                "error": "The database does not accept this role yet. "
+                         "Please contact the administrator."
+            }), 500
+
         return jsonify({
             "error": "Registration failed. Check your details or email."
         }), 400
-    
+
 # ADD ADMIN
 @app.route("/add-admin", methods=["POST"])
 def add_admin():
