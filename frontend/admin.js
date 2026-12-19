@@ -1,4 +1,3 @@
-
 let reportChart = null;
 let hotspotChart = null;
 const userId = sessionStorage.getItem("user_id");
@@ -94,10 +93,10 @@ async function loadAdminStats() {
             });
         }
 
-   } catch (error) {
-    console.error("REPORT ACTION ERROR:", error);
-    showMessage("Error: " + error.message, "error");
-}
+    } catch (error) {
+        console.error("Admin stats error:", error);
+        showMessage("Unable to load dashboard statistics.", "error");
+    }
 }
 
 // PENDING CLAIMS
@@ -623,6 +622,56 @@ async function loadReporterContacts() {
         container.textContent = "Unable to load reporter contacts.";
         console.error(error);
     }
+}
+
+// ADD ADMIN FORM
+const addAdminForm = document.getElementById("addAdminForm");
+
+if (addAdminForm) {
+    addAdminForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const adminMessage = document.getElementById("adminMessage");
+        const submitButton = addAdminForm.querySelector("button[type='submit']");
+
+        const payload = {
+            creator_id: userId,
+            name: document.getElementById("adminName").value.trim(),
+            email: document.getElementById("adminEmail").value.trim(),
+            student_id: document.getElementById("adminStudentId").value.trim(),
+            password: document.getElementById("adminPassword").value
+        };
+
+        submitButton.disabled = true;
+        adminMessage.textContent = "Creating admin account...";
+
+        try {
+            const response = await fetch(`${API}/add-admin`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                adminMessage.textContent = result.error || "Could not create admin.";
+                showMessage(adminMessage.textContent, "error");
+                return;
+            }
+
+            adminMessage.textContent = result.message;
+            showMessage(result.message);
+            addAdminForm.reset();
+            loadStudents();
+        } catch (error) {
+            console.error(error);
+            adminMessage.textContent = "Could not connect to the server.";
+            showMessage(adminMessage.textContent, "error");
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
 }
 
 // LOAD ALL ADMIN DATA
