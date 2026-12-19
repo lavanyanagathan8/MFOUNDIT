@@ -107,7 +107,7 @@
 
 <aside class="student-sidebar">
     <div class="student-brand">FOUNDIT<span>.</span></div>
-    <p class="sidebar-label">STUDENT MENU</p>
+    <p class="sidebar-label" id="menuLabel">STUDENT MENU</p>
 
     <nav class="student-nav">
         <a href="dashboard.html" class="active">⌂ &nbsp; Dashboard</a>
@@ -129,7 +129,7 @@
     <header class="student-topbar">
         <div>
             <p class="student-eyebrow">YOUR CAMPUS. YOUR COMMUNITY.</p>
-            <h2>Student Dashboard</h2>
+            <h2 id="dashboardTitle">Student Dashboard</h2>
         </div>
 
         <div class="student-topbar-actions">
@@ -140,7 +140,7 @@
                     style="display:none;">0</span>
             </button>
 
-            <div class="student-profile">STUDENT</div>
+            <div class="student-profile" id="profileBadge">STUDENT</div>
         </div>
     </header>
 
@@ -230,6 +230,17 @@
 </div>
 
 <script>
+// Show "Staff" or "Student" wording depending on who is logged in
+(function () {
+    const role = (sessionStorage.getItem("user_role") || "student").toLowerCase();
+    const label = role === "staff" ? "Staff" : "Student";
+
+    document.title = "FOUNDIT | " + label + " Dashboard";
+    document.getElementById("menuLabel").textContent = label.toUpperCase() + " MENU";
+    document.getElementById("dashboardTitle").textContent = label + " Dashboard";
+    document.getElementById("profileBadge").textContent = label.toUpperCase();
+})();
+
 const userId = sessionStorage.getItem("user_id");
 const container = document.getElementById("notificationsContainer");
 
