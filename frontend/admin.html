@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FOUNDIT | Admin Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body class="admin-layout">
@@ -144,10 +144,10 @@
                     </div>
 
                     <div class="analytics-card">
-                        <h3>Reports by Location</h3>
-                        <p class="analytics-note">Lost and found reports at each place</p>
+                        <h3>Reports by Category</h3>
+                        <p class="analytics-note">What kinds of items are reported most</p>
                         <div class="chart-box">
-                            <canvas id="hotspotChart"></canvas>
+                            <canvas id="categoryChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -269,7 +269,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="admin.js"></script>
+    <script src="admin.js?v=2"></script>
 
 </body>
 </html>
