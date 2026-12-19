@@ -5661,3 +5661,204 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =================================
+   MANAGE REPORTS (neat cards)
+================================= */
+
+#reports .admin-panel {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#reports .report-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+#reports .report-toolbar input {
+    flex: 1 1 280px;
+    padding: 11px 14px;
+    border: 1px solid #D8DCD5;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+    min-width: 0;
+    margin: 0;
+}
+
+#reports .report-filters {
+    display: flex;
+    gap: 6px;
+    background: #EEF0EA;
+    padding: 4px;
+    border-radius: 9px;
+}
+
+#reports .report-filter {
+    border: none;
+    background: transparent;
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #5E6A62;
+    cursor: pointer;
+    margin: 0;
+    box-shadow: none;
+}
+
+#reports .report-filter.active {
+    background: #173F35;
+    color: #FFFFFF;
+}
+
+#reports .report-count {
+    font-size: 13px;
+    color: #7C867E;
+    margin-left: auto;
+}
+
+#reports .report-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#reports .report-card {
+    background: #FFFFFF;
+    border: 1px solid #E1E5DE;
+    border-radius: 13px;
+    overflow: hidden;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 3px 12px rgba(23, 63, 53, 0.04);
+}
+
+#reports .report-image {
+    height: 170px;
+    background: #F5F3EC;
+    display: grid;
+    place-items: center;
+    border-bottom: 1px solid #ECEEE8;
+}
+
+#reports .report-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#reports .report-image.no-photo {
+    color: #A0A8A2;
+    font-size: 13px;
+}
+
+#reports .report-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+}
+
+#reports .report-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#reports .report-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: #EEF0EA;
+    color: #5E6A62;
+}
+
+#reports .report-badge.lost  { background: #F8E9E1; color: #B96F4D; }
+#reports .report-badge.found { background: #E4EFE7; color: #315D50; }
+#reports .report-badge.status-reported { background: #FBF1D9; color: #9A7414; }
+#reports .report-badge.status-claimed  { background: #E3ECF7; color: #3A63A0; }
+#reports .report-badge.status-returned { background: #E4EFE7; color: #315D50; }
+
+#reports .report-body h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #173F35;
+    overflow-wrap: anywhere;
+}
+
+#reports .report-details {
+    background: #FAFAF6;
+    border-radius: 9px;
+    padding: 2px 14px;
+}
+
+#reports .report-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 0;
+    font-size: 13px;
+}
+
+#reports .report-row + .report-row {
+    border-top: 1px solid #ECEEE8;
+}
+
+#reports .report-key {
+    color: #7C867E;
+    flex-shrink: 0;
+}
+
+#reports .report-val {
+    color: #173F35;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#reports .report-remove {
+    margin: auto 0 0;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #E6B8B0;
+    background: #FFFFFF;
+    color: #A94442;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    transition: 0.2s ease;
+}
+
+#reports .report-remove:hover {
+    background: #A94442;
+    color: #FFFFFF;
+}
+
+#reports .report-empty {
+    grid-column: 1 / -1;
+    color: #7C867E;
+    margin: 0;
+}
+
+@media (max-width: 1100px) {
+    #reports .report-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    #reports .report-grid {
+        grid-template-columns: 1fr;
+    }
+}
