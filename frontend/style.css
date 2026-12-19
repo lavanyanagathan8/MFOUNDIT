@@ -5282,3 +5282,190 @@ body {
         grid-column: 2 / 4;
     }
 }
+
+
+/* =================================
+   REPORTER CONTACT DETAILS (neat cards)
+================================= */
+
+#reporterContacts .admin-panel {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#reporterContacts .contact-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+#reporterContacts .contact-toolbar input {
+    flex: 1 1 280px;
+    padding: 11px 14px;
+    border: 1px solid #D8DCD5;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+    min-width: 0;
+}
+
+#reporterContacts .contact-filters {
+    display: flex;
+    gap: 6px;
+    background: #EEF0EA;
+    padding: 4px;
+    border-radius: 9px;
+}
+
+#reporterContacts .contact-filter {
+    border: none;
+    background: transparent;
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #5E6A62;
+    cursor: pointer;
+    margin: 0;
+    box-shadow: none;
+}
+
+#reporterContacts .contact-filter.active {
+    background: #173F35;
+    color: #FFFFFF;
+}
+
+#reporterContacts .contact-count {
+    font-size: 13px;
+    color: #7C867E;
+    margin-left: auto;
+}
+
+#reporterContacts .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#reporterContacts .contact-card {
+    background: #FFFFFF;
+    border: 1px solid #E1E5DE;
+    border-radius: 13px;
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 3px 12px rgba(23, 63, 53, 0.04);
+}
+
+#reporterContacts .contact-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+#reporterContacts .contact-card-header h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #173F35;
+    overflow-wrap: anywhere;
+}
+
+#reporterContacts .contact-badge {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
+#reporterContacts .contact-badge.lost  { background: #F8E9E1; color: #B96F4D; }
+#reporterContacts .contact-badge.found { background: #E4EFE7; color: #315D50; }
+
+#reporterContacts .contact-meta {
+    margin: 6px 0 16px;
+    font-size: 13px;
+    color: #7C867E;
+}
+
+#reporterContacts .contact-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #ECEEE8;
+}
+
+#reporterContacts .contact-avatar {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #173F35;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+#reporterContacts .contact-person strong {
+    display: block;
+    color: #173F35;
+    font-size: 15px;
+}
+
+#reporterContacts .contact-person small {
+    color: #7C867E;
+    font-size: 12px;
+}
+
+#reporterContacts .contact-rows {
+    background: #FAFAF6;
+    border-radius: 9px;
+    padding: 4px 14px;
+}
+
+#reporterContacts .contact-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 0;
+    font-size: 14px;
+}
+
+#reporterContacts .contact-row + .contact-row {
+    border-top: 1px solid #ECEEE8;
+}
+
+#reporterContacts .contact-key {
+    color: #7C867E;
+}
+
+#reporterContacts .contact-value {
+    color: #173F35;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+#reporterContacts a.contact-value:hover {
+    text-decoration: underline;
+}
+
+#reporterContacts .contact-missing {
+    color: #A0A8A2;
+    font-weight: 400;
+}
+
+#reporterContacts .contact-empty {
+    grid-column: 1 / -1;
+    color: #7C867E;
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    #reporterContacts .contact-grid {
+        grid-template-columns: 1fr;
+    }
+}
