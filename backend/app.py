@@ -1653,6 +1653,11 @@ def delete_admin_user(student_id):
             }), 409
 
         cursor.execute(
+            "DELETE FROM Notifications WHERE user_id = %s",
+            (student_id,)
+        )
+
+        cursor.execute(
             "DELETE FROM Users WHERE user_id = %s",
             (student_id,)
         )
