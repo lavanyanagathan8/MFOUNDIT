@@ -677,6 +677,143 @@ async function loadContactMessages() {
 }
 
 
+let allReporterContacts = [];
+let reporterFilter = "all";
+
+function formatContactDate(value) {
+    if (!value) return "No date";
+    const date = new Date(value);
+    if (isNaN(date)) return "No date";
+    return date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+    });
+}
+
+function makeContactRow(label, value, href) {
+    const row = document.createElement("div");
+    row.className = "contact-row";
+
+    const key = document.createElement("span");
+    key.className = "contact-key";
+    key.textContent = label;
+
+    row.appendChild(key);
+
+    if (value && href) {
+        const link = document.createElement("a");
+        link.className = "contact-value";
+        link.href = href;
+        link.textContent = value;
+        row.appendChild(link);
+    } else {
+        const text = document.createElement("span");
+        text.className = value ? "contact-value" : "contact-value contact-missing";
+        text.textContent = value || "Not provided";
+        row.appendChild(text);
+    }
+
+    return row;
+}
+
+function displayReporterContacts() {
+    const list = document.getElementById("reporterContactList");
+    const count = document.getElementById("reporterContactCount");
+    const search = (document.getElementById("reporterSearch")?.value || "")
+        .trim().toLowerCase();
+
+    if (!list) return;
+
+    const filtered = allReporterContacts.filter(contact => {
+        const typeOk =
+            reporterFilter === "all" ||
+            (contact.item_type || "").toLowerCase() === reporterFilter;
+
+        const text = [
+            contact.item_name, contact.location, contact.reporter_name,
+            contact.reporter_phone, contact.reporter_email
+        ].join(" ").toLowerCase();
+
+        return typeOk && text.includes(search);
+    });
+
+    count.textContent =
+        filtered.length + (filtered.length === 1 ? " contact" : " contacts");
+
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "contact-empty";
+        empty.textContent = "No matching contacts found.";
+        list.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach(contact => {
+        const type = (contact.item_type || "").toLowerCase();
+        const card = document.createElement("div");
+        card.className = "contact-card";
+
+        // HEADER: item name + type badge
+        const header = document.createElement("div");
+        header.className = "contact-card-header";
+
+        const title = document.createElement("h3");
+        title.textContent = contact.item_name || "Unnamed item";
+
+        const badge = document.createElement("span");
+        badge.className = "contact-badge " + (type === "found" ? "found" : "lost");
+        badge.textContent = type === "found" ? "Found" : "Lost";
+
+        header.append(title, badge);
+
+        // META: location + date
+        const meta = document.createElement("p");
+        meta.className = "contact-meta";
+        meta.textContent =
+            (contact.location || "Unknown location") + "  ·  " +
+            formatContactDate(contact.item_date);
+
+        // REPORTER
+        const person = document.createElement("div");
+        person.className = "contact-person";
+
+        const avatar = document.createElement("span");
+        avatar.className = "contact-avatar";
+        avatar.textContent =
+            (contact.reporter_name || "?").trim().charAt(0).toUpperCase();
+
+        const personText = document.createElement("div");
+        const personName = document.createElement("strong");
+        personName.textContent = contact.reporter_name || "Unknown reporter";
+        const personRole = document.createElement("small");
+        personRole.textContent = "Reporter";
+        personText.append(personName, personRole);
+
+        person.append(avatar, personText);
+
+        // CONTACT ROWS
+        const rows = document.createElement("div");
+        rows.className = "contact-rows";
+        rows.append(
+            makeContactRow(
+                "Phone", contact.reporter_phone,
+                contact.reporter_phone ? "tel:" + contact.reporter_phone : ""
+            ),
+            makeContactRow(
+                "Email", contact.reporter_email,
+                contact.reporter_email ? "mailto:" + contact.reporter_email : ""
+            )
+        );
+
+        card.append(header, meta, person, rows);
+        list.appendChild(card);
+    });
+}
+
 async function loadReporterContacts() {
     const container = document.getElementById("reporterContactsContainer");
 
@@ -694,95 +831,62 @@ async function loadReporterContacts() {
             return;
         }
 
+        allReporterContacts = contacts;
+
         container.innerHTML = "";
 
+        // TOOLBAR: search + filter + count
+        const toolbar = document.createElement("div");
+        toolbar.className = "contact-toolbar";
+
+        const search = document.createElement("input");
+        search.type = "text";
+        search.id = "reporterSearch";
+        search.placeholder = "Search by item, reporter, phone, email or location...";
+        search.addEventListener("input", displayReporterContacts);
+
+        const filters = document.createElement("div");
+        filters.className = "contact-filters";
+
+        [["all", "All"], ["lost", "Lost"], ["found", "Found"]].forEach(([value, label]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.className = "contact-filter" + (value === "all" ? " active" : "");
+            button.addEventListener("click", () => {
+                reporterFilter = value;
+                filters.querySelectorAll("button").forEach(b =>
+                    b.classList.toggle("active", b === button)
+                );
+                displayReporterContacts();
+            });
+            filters.appendChild(button);
+        });
+
+        const count = document.createElement("span");
+        count.id = "reporterContactCount";
+        count.className = "contact-count";
+
+        toolbar.append(search, filters, count);
+
+        const list = document.createElement("div");
+        list.id = "reporterContactList";
+        list.className = "contact-grid";
+
+        container.append(toolbar, list);
+
         if (contacts.length === 0) {
-            container.textContent = "No reporter contacts found.";
+            count.textContent = "0 contacts";
+            list.textContent = "No reporter contacts found.";
             return;
         }
 
-        contacts.forEach(contact => {
-            const card = document.createElement("div");
-            card.className = "admin-panel";
-
-            const details = [
-                `Item: ${contact.item_name}`,
-                `Type: ${contact.item_type}`,
-                `Location: ${contact.location}`,
-                `Reporter: ${contact.reporter_name}`,
-                `Phone: ${contact.reporter_phone}`,
-                `Email: ${contact.reporter_email}`,
-                `Date: ${new Date(contact.item_date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC"
-})}`
-            ];
-
-            details.forEach(detail => {
-                const p = document.createElement("p");
-                p.textContent = detail;
-                card.appendChild(p);
-            });
-
-            container.appendChild(card);
-        });
+        displayReporterContacts();
 
     } catch (error) {
         container.textContent = "Unable to load reporter contacts.";
         console.error(error);
     }
-}
-
-// ADD ADMIN FORM
-const addAdminForm = document.getElementById("addAdminForm");
-
-if (addAdminForm) {
-    addAdminForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-
-        const adminMessage = document.getElementById("adminMessage");
-        const submitButton = addAdminForm.querySelector("button[type='submit']");
-
-        const payload = {
-            creator_id: userId,
-            name: document.getElementById("adminName").value.trim(),
-            email: document.getElementById("adminEmail").value.trim(),
-            student_id: document.getElementById("adminStudentId").value.trim(),
-            password: document.getElementById("adminPassword").value
-        };
-
-        submitButton.disabled = true;
-        adminMessage.textContent = "Creating admin account...";
-
-        try {
-            const response = await fetch(`${API}/add-admin`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                adminMessage.textContent = result.error || "Could not create admin.";
-                showMessage(adminMessage.textContent, "error");
-                return;
-            }
-
-            adminMessage.textContent = result.message;
-            showMessage(result.message);
-            addAdminForm.reset();
-            loadStudents();
-        } catch (error) {
-            console.error(error);
-            adminMessage.textContent = "Could not connect to the server.";
-            showMessage(adminMessage.textContent, "error");
-        } finally {
-            submitButton.disabled = false;
-        }
-    });
 }
 
 // LOAD ALL ADMIN DATA
