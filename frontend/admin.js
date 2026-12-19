@@ -558,60 +558,70 @@ async function loadHotspots() {
             }
         }
 
-        // CHART: lost vs found per location (horizontal, stacked)
-        const ctx = document.getElementById("hotspotChart");
-        if (!ctx) return;
-
-        if (hotspotChart) hotspotChart.destroy();
-
-        hotspotChart = new Chart(ctx, {
-            type: "bar",
-            data: {
-                labels: hotspots.map(p => p.location),
-                datasets: [
-                    {
-                        label: "Lost",
-                        data: hotspots.map(p => p.lost),
-                        backgroundColor: "#E6A17E",
-                        borderRadius: 4
-                    },
-                    {
-                        label: "Found",
-                        data: hotspots.map(p => p.found),
-                        backgroundColor: "#173F35",
-                        borderRadius: 4
-                    }
-                ]
-            },
-            options: {
-                indexAxis: "y",
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        stacked: true,
-                        beginAtZero: true,
-                        ticks: { precision: 0 },
-                        grid: { color: "#ECEEE8" }
-                    },
-                    y: {
-                        stacked: true,
-                        grid: { display: false }
-                    }
-                },
-                plugins: {
-                    legend: {
-                        position: "bottom",
-                        labels: { usePointStyle: true, padding: 18 }
-                    }
-                }
-            }
-        });
-
     } catch (error) {
         console.error(error);
         if (list) list.textContent = "Unable to load campus analytics.";
         showMessage("Unable to load campus analytics.", "error");
+    }
+}
+
+// REPORTS BY CATEGORY CHART
+let categoryChart = null;
+
+async function loadCategoryChart() {
+    const ctx = document.getElementById("categoryChart");
+    if (!ctx) return;
+
+    try {
+        const response = await fetch(
+            `${API}/admin/reports?user_id=${userId}`
+        );
+
+        if (!response.ok) throw new Error("Request failed");
+
+        const reports = await response.json();
+        const counts = {};
+
+        reports.forEach(report => {
+            const name = report.category || "Other";
+            counts[name] = (counts[name] || 0) + 1;
+        });
+
+        const categories = Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8);
+
+        if (categoryChart) categoryChart.destroy();
+
+        categoryChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: categories.map(c => c[0]),
+                datasets: [{
+                    label: "Reports",
+                    data: categories.map(c => c[1]),
+                    backgroundColor: "#315D50",
+                    borderRadius: 6,
+                    maxBarThickness: 46
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: "#ECEEE8" }
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        showMessage("Unable to load category chart.", "error");
     }
 }
 
@@ -782,6 +792,7 @@ if (isAdmin()) {
     loadAdminReports();
     loadStudents();
     loadHotspots();
+    loadCategoryChart();
     loadContactMessages();
     loadReporterContacts();
 }
