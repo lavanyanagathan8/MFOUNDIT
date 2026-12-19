@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -115,15 +114,50 @@
                     </div>
                 </div>
 
+                <!-- KEY NUMBERS -->
+                <div class="analytics-kpis">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Busiest Location</span>
+                        <strong class="kpi-value" id="kpiTopLocation">—</strong>
+                        <span class="kpi-sub" id="kpiTopCount">No data yet</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Locations Tracked</span>
+                        <strong class="kpi-value" id="kpiLocations">0</strong>
+                        <span class="kpi-sub">with at least one report</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Lost : Found</span>
+                        <strong class="kpi-value" id="kpiRatio">0 : 0</strong>
+                        <span class="kpi-sub" id="kpiRatioSub">All reports</span>
+                    </div>
+                </div>
+
+                <!-- CHARTS -->
                 <div class="analytics-grid">
                     <div class="analytics-card">
                         <h3>Lost vs Found Reports</h3>
-                        <canvas id="reportChart"></canvas>
+                        <p class="analytics-note">Share of all reports by type</p>
+                        <div class="chart-box">
+                            <canvas id="reportChart"></canvas>
+                        </div>
                     </div>
 
                     <div class="analytics-card">
-                        <h3>Campus Hotspots</h3>
-                        <canvas id="hotspotChart"></canvas>
+                        <h3>Reports by Location</h3>
+                        <p class="analytics-note">Lost and found reports at each place</p>
+                        <div class="chart-box">
+                            <canvas id="hotspotChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RANKING -->
+                <div class="analytics-card analytics-ranking">
+                    <h3>Top Hotspots</h3>
+                    <p class="analytics-note">Places with the most reports</p>
+                    <div id="hotspotList" class="hotspot-list">
+                        <p class="analytics-empty">Loading...</p>
                     </div>
                 </div>
             </section>
