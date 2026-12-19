@@ -84,9 +84,11 @@ async function loadAdminStats() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    cutout: "65%",
                     plugins: {
                         legend: {
-                            position: "bottom"
+                            position: "bottom",
+                            labels: { usePointStyle: true, padding: 18 }
                         }
                     }
                 }
@@ -463,17 +465,101 @@ async function removeStudent(studentId) {
 
 // CAMPUS HOTSPOT ANALYTICS
 async function loadHotspots() {
+    const list = document.getElementById("hotspotList");
+
     try {
         const response = await fetch(
             `${API}/admin/hotspots?user_id=${userId}`
         );
 
-        if (!response.ok) throw new Error();
+        if (!response.ok) throw new Error("Request failed");
 
-        const hotspots = await response.json();
+        const hotspots = (await response.json()).map(place => ({
+            location: place.location || "Unknown",
+            total: Number(place.total) || 0,
+            lost: Number(place.lost) || 0,
+            found: Number(place.found) || 0
+        }));
 
+        hotspots.sort((a, b) => b.total - a.total);
+
+        // KEY NUMBERS
+        const totalLost = hotspots.reduce((sum, p) => sum + p.lost, 0);
+        const totalFound = hotspots.reduce((sum, p) => sum + p.found, 0);
+        const totalAll = totalLost + totalFound;
+
+        document.getElementById("kpiLocations").textContent = hotspots.length;
+        document.getElementById("kpiRatio").textContent =
+            totalLost + " : " + totalFound;
+        document.getElementById("kpiRatioSub").textContent = totalAll
+            ? Math.round((totalLost / totalAll) * 100) + "% of reports are lost items"
+            : "No reports yet";
+
+        if (hotspots.length > 0) {
+            document.getElementById("kpiTopLocation").textContent =
+                hotspots[0].location;
+            document.getElementById("kpiTopCount").textContent =
+                hotspots[0].total + (hotspots[0].total === 1 ? " report" : " reports");
+        }
+
+        // RANKED LIST (top 8)
+        if (list) {
+            list.innerHTML = "";
+
+            if (hotspots.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "analytics-empty";
+                empty.textContent = "No reports yet. Hotspots will appear here.";
+                list.appendChild(empty);
+            } else {
+                const max = hotspots[0].total;
+
+                hotspots.slice(0, 8).forEach((place, index) => {
+                    const row = document.createElement("div");
+                    row.className = "hotspot-row";
+
+                    const rank = document.createElement("span");
+                    rank.className = "hotspot-rank";
+                    rank.textContent = index + 1;
+
+                    const name = document.createElement("span");
+                    name.className = "hotspot-name";
+                    name.textContent = place.location;
+                    name.title = place.location;
+
+                    const track = document.createElement("div");
+                    track.className = "hotspot-track";
+                    track.title = place.lost + " lost, " + place.found + " found";
+
+                    const lostBar = document.createElement("div");
+                    lostBar.className = "hotspot-lost";
+                    lostBar.style.width = (place.lost / max * 100) + "%";
+
+                    const foundBar = document.createElement("div");
+                    foundBar.className = "hotspot-found";
+                    foundBar.style.width = (place.found / max * 100) + "%";
+
+                    track.append(lostBar, foundBar);
+
+                    const total = document.createElement("span");
+                    total.className = "hotspot-total";
+                    total.textContent = place.total;
+
+                    row.append(rank, name, track, total);
+                    list.appendChild(row);
+                });
+
+                const legend = document.createElement("div");
+                legend.className = "hotspot-legend";
+                legend.innerHTML =
+                    '<span><i style="background:#E6A17E"></i>Lost</span>' +
+                    '<span><i style="background:#173F35"></i>Found</span>';
+                list.appendChild(legend);
+            }
+        }
+
+        // CHART: lost vs found per location (horizontal, stacked)
         const ctx = document.getElementById("hotspotChart");
-
         if (!ctx) return;
 
         if (hotspotChart) hotspotChart.destroy();
@@ -481,28 +567,42 @@ async function loadHotspots() {
         hotspotChart = new Chart(ctx, {
             type: "bar",
             data: {
-                labels: hotspots.map(place => place.location),
-                datasets: [{
-                    label: "Total Reports",
-                    data: hotspots.map(place => Number(place.total)),
-                    backgroundColor: "#E6A17E",
-                    borderRadius: 8
-                }]
+                labels: hotspots.map(p => p.location),
+                datasets: [
+                    {
+                        label: "Lost",
+                        data: hotspots.map(p => p.lost),
+                        backgroundColor: "#E6A17E",
+                        borderRadius: 4
+                    },
+                    {
+                        label: "Found",
+                        data: hotspots.map(p => p.found),
+                        backgroundColor: "#173F35",
+                        borderRadius: 4
+                    }
+                ]
             },
             options: {
+                indexAxis: "y",
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    y: {
+                    x: {
+                        stacked: true,
                         beginAtZero: true,
-                        ticks: {
-                            precision: 0
-                        }
+                        ticks: { precision: 0 },
+                        grid: { color: "#ECEEE8" }
+                    },
+                    y: {
+                        stacked: true,
+                        grid: { display: false }
                     }
                 },
                 plugins: {
                     legend: {
-                        display: false
+                        position: "bottom",
+                        labels: { usePointStyle: true, padding: 18 }
                     }
                 }
             }
@@ -510,6 +610,7 @@ async function loadHotspots() {
 
     } catch (error) {
         console.error(error);
+        if (list) list.textContent = "Unable to load campus analytics.";
         showMessage("Unable to load campus analytics.", "error");
     }
 }
