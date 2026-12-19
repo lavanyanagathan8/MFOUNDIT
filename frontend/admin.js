@@ -324,6 +324,8 @@ async function updateReport(itemId, action) {
 // STUDENT MANAGEMENT
 let allStudents = [];
 
+let studentFilter = "all";
+
 async function loadStudents() {
     const container = document.getElementById("usersContainer");
     if (!container) return;
@@ -339,23 +341,47 @@ async function loadStudents() {
         if (!response.ok) throw new Error(data.error || "Unable to load students");
 
         allStudents = data;
+        container.innerHTML = "";
 
-        container.innerHTML = `
-            <input
-                type="text"
-                id="studentSearch"
-                placeholder="Search by name, email or student ID..."
-                style="width:100%;padding:12px;margin-bottom:20px;border:1px solid #D8DCD5;border-radius:6px;"
-            >
-            <div id="studentList"></div>
-        `;
+        // TOOLBAR: search + role filter + count
+        const toolbar = document.createElement("div");
+        toolbar.className = "student-toolbar";
 
-        document.getElementById("studentSearch").addEventListener(
-            "input",
-            function () {
-                displayStudents(this.value);
-            }
-        );
+        const search = document.createElement("input");
+        search.type = "text";
+        search.id = "studentSearch";
+        search.placeholder = "Search by name, email or student ID...";
+        search.addEventListener("input", () => displayStudents(search.value));
+
+        const filters = document.createElement("div");
+        filters.className = "student-filters";
+
+        [["all", "All"], ["student", "Students"], ["staff", "Staff"]].forEach(([value, label]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.className = "student-filter" + (value === "all" ? " active" : "");
+            button.addEventListener("click", () => {
+                studentFilter = value;
+                filters.querySelectorAll("button").forEach(b =>
+                    b.classList.toggle("active", b === button)
+                );
+                displayStudents(search.value);
+            });
+            filters.appendChild(button);
+        });
+
+        const count = document.createElement("span");
+        count.id = "studentCount";
+        count.className = "student-count";
+
+        toolbar.append(search, filters, count);
+
+        const list = document.createElement("div");
+        list.id = "studentList";
+        list.className = "student-grid";
+
+        container.append(toolbar, list);
 
         displayStudents("");
     } catch (error) {
@@ -366,73 +392,108 @@ async function loadStudents() {
 
 function displayStudents(searchText) {
     const list = document.getElementById("studentList");
+    const count = document.getElementById("studentCount");
     if (!list) return;
 
-    const search = searchText.toLowerCase();
+    const search = (searchText || "").toLowerCase();
     list.innerHTML = "";
 
-    const filtered = allStudents.filter(student =>
-        (student.name || "").toLowerCase().includes(search) ||
-        (student.email || "").toLowerCase().includes(search) ||
-        String(student.student_id || "").toLowerCase().includes(search)
-    );
+    const filtered = allStudents.filter(student => {
+        const role = (student.role || "").toLowerCase();
+        const roleOk = studentFilter === "all" || role === studentFilter;
+
+        const textOk =
+            (student.name || "").toLowerCase().includes(search) ||
+            (student.email || "").toLowerCase().includes(search) ||
+            String(student.student_id || "").toLowerCase().includes(search);
+
+        return roleOk && textOk;
+    });
+
+    if (count) {
+        count.textContent =
+            filtered.length + (filtered.length === 1 ? " account" : " accounts");
+    }
 
     if (filtered.length === 0) {
-        list.textContent = "No matching students found.";
+        const empty = document.createElement("p");
+        empty.className = "student-empty";
+        empty.textContent = "No matching students found.";
+        list.appendChild(empty);
         return;
     }
 
     filtered.forEach(student => {
+        const role = (student.role || "student").toLowerCase();
         const card = document.createElement("div");
-        card.className = "admin-card";
-        card.style.marginBottom = "15px";
+        card.className = "student-card";
 
-        const title = document.createElement("h3");
-        title.textContent = student.name;
+        // TOP: avatar, name, role badge
+        const top = document.createElement("div");
+        top.className = "student-top";
 
-        const role = document.createElement("p");
-        role.textContent = "Role: " + student.role;
+        const avatar = document.createElement("span");
+        avatar.className = "student-avatar";
+        avatar.textContent = (student.name || "?").trim().charAt(0).toUpperCase();
 
-        const details = document.createElement("div");
-        details.style.display = "none";
+        const who = document.createElement("div");
+        who.className = "student-who";
 
-        const email = document.createElement("p");
-        email.textContent = "Email: " + student.email;
+        const name = document.createElement("h3");
+        name.textContent = student.name || "Unnamed";
 
-        const studentId = document.createElement("p");
-        studentId.textContent = "Student ID: " + student.student_id;
+        const badge = document.createElement("span");
+        badge.className = "student-badge " + role;
+        badge.textContent = role.charAt(0).toUpperCase() + role.slice(1);
 
-        const registered = document.createElement("p");
-        registered.textContent =
-            "Registered: " + new Date(student.created_at).toLocaleDateString();
+        who.append(name, badge);
+        top.append(avatar, who);
 
-        details.append(email, studentId, registered);
+        // DETAILS
+        const rows = document.createElement("div");
+        rows.className = "student-rows";
 
-        const viewBtn = document.createElement("button");
-        viewBtn.textContent = "View Details";
+        const makeRow = (label, value) => {
+            const row = document.createElement("div");
+            row.className = "student-row";
 
-        viewBtn.onclick = () => {
-            details.style.display =
-                details.style.display === "none" ? "block" : "none";
-            viewBtn.textContent =
-                details.style.display === "none" ? "View Details" : "Hide Details";
+            const key = document.createElement("span");
+            key.className = "student-key";
+            key.textContent = label;
+
+            const val = document.createElement("span");
+            val.className = "student-val";
+            val.textContent = value || "Not provided";
+
+            row.append(key, val);
+            return row;
         };
 
-        card.append(title, role, viewBtn, details);
+        const registered = student.created_at
+            ? new Date(student.created_at).toLocaleDateString("en-IN", {
+                day: "2-digit", month: "short", year: "numeric"
+            })
+            : "Unknown";
 
-        if ((student.role || "").toLowerCase() !== "admin") {
-            const removeBtn = document.createElement("button");
-            removeBtn.textContent = "Remove Student";
+        rows.append(
+            makeRow("Email", student.email),
+            makeRow("Student ID", student.student_id),
+            makeRow("Registered", registered)
+        );
 
-            removeBtn.onclick = () => askInlineConfirmation(
-                removeBtn,
-                "Click again to remove this student account.",
-                () => removeStudent(student.user_id)
-            );
+        // REMOVE BUTTON (two-click confirmation)
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "student-remove";
+        removeBtn.textContent = "Remove Account";
 
-            card.appendChild(removeBtn);
-        }
+        removeBtn.onclick = () => askInlineConfirmation(
+            removeBtn,
+            "Click again to remove this student account.",
+            () => removeStudent(student.user_id)
+        );
 
+        card.append(top, rows, removeBtn);
         list.appendChild(card);
     });
 }
