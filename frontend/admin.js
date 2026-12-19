@@ -278,6 +278,7 @@ function displayAdminReports() {
 
         const card = document.createElement("div");
         card.className = "report-card";
+        card.dataset.id = report.item_id;
 
         // IMAGE
         const imageBox = document.createElement("div");
@@ -430,6 +431,14 @@ async function loadAdminReports() {
 }
 
 async function updateReport(itemId, action) {
+    const card = document.querySelector(`.report-card[data-id="${itemId}"]`);
+    const button = card ? card.querySelector(".report-remove") : null;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Removing...";
+    }
+
     try {
         const response = await fetch(
             `${API}/admin/reports/${itemId}`,
@@ -444,15 +453,43 @@ async function updateReport(itemId, action) {
 
         if (!response.ok) {
             showMessage(result.error || "Unable to update report.", "error");
+            if (button) {
+                button.disabled = false;
+                button.textContent = "Remove Report";
+            }
             return;
         }
 
-        showMessage(result.message || "Report updated.");
-        loadAdminReports();
+        showMessage(result.message || "Report removed.");
+
+        // Take the card off the page straight away
+        const finishRemoval = () => {
+            allAdminReports = allAdminReports.filter(
+                report => String(report.item_id) !== String(itemId)
+            );
+            displayAdminReports();
+        };
+
+        if (card) {
+            card.classList.add("removing");
+            setTimeout(finishRemoval, 300);
+        } else {
+            finishRemoval();
+        }
+
+        // Refresh the numbers, charts and lists that used this report
         loadAdminStats();
+        loadHotspots();
+        loadCategoryChart();
+        loadReporterContacts();
+        loadPendingClaims();
     } catch (error) {
         console.error(error);
         showMessage("Could not complete the report action.", "error");
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Remove Report";
+        }
     }
 }
 
