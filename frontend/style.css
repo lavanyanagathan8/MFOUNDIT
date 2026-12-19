@@ -5862,3 +5862,20 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* REMOVE ANIMATION */
+#reports .report-card {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#reports .report-card.removing {
+    opacity: 0;
+    transform: scale(0.92);
+    pointer-events: none;
+}
+
+#reports .report-remove:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
