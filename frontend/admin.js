@@ -859,6 +859,94 @@ async function loadCategoryChart() {
 }
 
 // CONTACT MESSAGES
+let allContactMessages = [];
+
+function displayContactMessages() {
+    const list = document.getElementById("contactMessageList");
+    const count = document.getElementById("contactMessageCount");
+    const search = (document.getElementById("contactMessageSearch")?.value || "")
+        .trim().toLowerCase();
+
+    if (!list) return;
+
+    const filtered = allContactMessages.filter(message =>
+        [message.name, message.email, message.message]
+            .join(" ").toLowerCase().includes(search)
+    );
+
+    count.textContent =
+        filtered.length + (filtered.length === 1 ? " message" : " messages");
+
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "message-empty";
+        empty.textContent = "No matching messages found.";
+        list.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach(message => {
+        const card = document.createElement("div");
+        card.className = "message-card";
+
+        // TOP: avatar, name, email, date
+        const top = document.createElement("div");
+        top.className = "message-top";
+
+        const avatar = document.createElement("span");
+        avatar.className = "message-avatar";
+        avatar.textContent = (message.name || "?").trim().charAt(0).toUpperCase();
+
+        const who = document.createElement("div");
+        who.className = "message-who";
+
+        const name = document.createElement("h3");
+        name.textContent = message.name || "Unknown sender";
+
+        const email = document.createElement("a");
+        email.className = "message-email";
+        email.textContent = message.email || "No email";
+        if (message.email) email.href = "mailto:" + message.email;
+
+        who.append(name, email);
+
+        const date = document.createElement("span");
+        date.className = "message-date";
+        const received = new Date(message.created_at);
+        date.textContent = isNaN(received)
+            ? ""
+            : received.toLocaleDateString("en-IN", {
+                day: "2-digit", month: "short", year: "numeric"
+            }) + ", " + received.toLocaleTimeString("en-IN", {
+                hour: "2-digit", minute: "2-digit"
+            });
+
+        top.append(avatar, who, date);
+
+        // MESSAGE BODY
+        const body = document.createElement("p");
+        body.className = "message-body";
+        body.textContent = message.message || "";
+
+        card.append(top, body);
+
+        // REPLY BUTTON
+        if (message.email) {
+            const reply = document.createElement("a");
+            reply.className = "message-reply";
+            reply.textContent = "Reply by Email";
+            reply.href =
+                "mailto:" + message.email +
+                "?subject=" + encodeURIComponent("Re: Your message to FOUNDIT");
+            card.appendChild(reply);
+        }
+
+        list.appendChild(card);
+    });
+}
+
 async function loadContactMessages() {
     const container = document.getElementById("contactMessagesContainer");
     if (!container) return;
@@ -876,33 +964,38 @@ async function loadContactMessages() {
             throw new Error(messages.error || "Unable to load messages");
         }
 
+        allContactMessages = messages;
+
         container.innerHTML = "";
 
+        const toolbar = document.createElement("div");
+        toolbar.className = "message-toolbar";
+
+        const search = document.createElement("input");
+        search.type = "text";
+        search.id = "contactMessageSearch";
+        search.placeholder = "Search by name, email or message...";
+        search.addEventListener("input", displayContactMessages);
+
+        const count = document.createElement("span");
+        count.id = "contactMessageCount";
+        count.className = "message-count";
+
+        toolbar.append(search, count);
+
+        const list = document.createElement("div");
+        list.id = "contactMessageList";
+        list.className = "message-grid";
+
+        container.append(toolbar, list);
+
         if (messages.length === 0) {
-            container.textContent = "No contact messages received yet.";
+            count.textContent = "0 messages";
+            list.textContent = "No contact messages received yet.";
             return;
         }
 
-        messages.forEach(message => {
-            const card = document.createElement("div");
-            card.className = "admin-card contact-message-card";
-
-            const name = document.createElement("h3");
-            name.textContent = message.name;
-
-            const email = document.createElement("p");
-            email.textContent = "Email: " + message.email;
-
-            const content = document.createElement("p");
-            content.textContent = message.message;
-
-            const date = document.createElement("small");
-            date.textContent =
-                "Received: " + new Date(message.created_at).toLocaleString();
-
-            card.append(name, email, content, date);
-            container.appendChild(card);
-        });
+        displayContactMessages();
     } catch (error) {
         console.error(error);
         container.textContent = "Could not load contact messages.";
