@@ -860,6 +860,78 @@ async function loadCategoryChart() {
 
 // CONTACT MESSAGES
 let allContactMessages = [];
+let contactMessageFilter = "all";
+
+async function setMessageRead(messageId, isRead) {
+    try {
+        const response = await fetch(
+            `${API}/admin/contact-messages/${messageId}/read`,
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: userId, is_read: isRead })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || "Unable to update message.", "error");
+            return;
+        }
+
+        const message = allContactMessages.find(
+            item => String(item.message_id) === String(messageId)
+        );
+        if (message) message.is_read = isRead ? 1 : 0;
+
+        displayContactMessages();
+    } catch (error) {
+        console.error(error);
+        showMessage("Could not update the message.", "error");
+    }
+}
+
+async function deleteContactMessage(messageId, card, button) {
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    try {
+        const response = await fetch(
+            `${API}/admin/contact-messages/${messageId}`,
+            {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: userId })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(result.error || "Unable to delete message.", "error");
+            button.disabled = false;
+            button.textContent = "Delete";
+            return;
+        }
+
+        showMessage(result.message || "Message deleted.");
+
+        card.classList.add("removing");
+
+        setTimeout(() => {
+            allContactMessages = allContactMessages.filter(
+                item => String(item.message_id) !== String(messageId)
+            );
+            displayContactMessages();
+        }, 300);
+    } catch (error) {
+        console.error(error);
+        showMessage("Could not delete the message.", "error");
+        button.disabled = false;
+        button.textContent = "Delete";
+    }
+}
 
 function displayContactMessages() {
     const list = document.getElementById("contactMessageList");
@@ -869,10 +941,26 @@ function displayContactMessages() {
 
     if (!list) return;
 
-    const filtered = allContactMessages.filter(message =>
-        [message.name, message.email, message.message]
-            .join(" ").toLowerCase().includes(search)
-    );
+    const unreadTotal = allContactMessages.filter(
+        message => !Number(message.is_read)
+    ).length;
+
+    const unreadButton = document.getElementById("unreadFilterButton");
+    if (unreadButton) {
+        unreadButton.textContent = unreadTotal > 0
+            ? "Unread (" + unreadTotal + ")"
+            : "Unread";
+    }
+
+    const filtered = allContactMessages.filter(message => {
+        const filterOk =
+            contactMessageFilter === "all" || !Number(message.is_read);
+
+        const textOk = [message.name, message.email, message.message]
+            .join(" ").toLowerCase().includes(search);
+
+        return filterOk && textOk;
+    });
 
     count.textContent =
         filtered.length + (filtered.length === 1 ? " message" : " messages");
@@ -882,14 +970,18 @@ function displayContactMessages() {
     if (filtered.length === 0) {
         const empty = document.createElement("p");
         empty.className = "message-empty";
-        empty.textContent = "No matching messages found.";
+        empty.textContent = contactMessageFilter === "unread"
+            ? "No unread messages. You're all caught up!"
+            : "No matching messages found.";
         list.appendChild(empty);
         return;
     }
 
     filtered.forEach(message => {
+        const isRead = Number(message.is_read) === 1;
+
         const card = document.createElement("div");
-        card.className = "message-card";
+        card.className = "message-card" + (isRead ? "" : " unread");
 
         // TOP: avatar, name, email, date
         const top = document.createElement("div");
@@ -902,15 +994,26 @@ function displayContactMessages() {
         const who = document.createElement("div");
         who.className = "message-who";
 
+        const nameRow = document.createElement("div");
+        nameRow.className = "message-name-row";
+
         const name = document.createElement("h3");
         name.textContent = message.name || "Unknown sender";
+        nameRow.appendChild(name);
+
+        if (!isRead) {
+            const newBadge = document.createElement("span");
+            newBadge.className = "message-new";
+            newBadge.textContent = "New";
+            nameRow.appendChild(newBadge);
+        }
 
         const email = document.createElement("a");
         email.className = "message-email";
         email.textContent = message.email || "No email";
         if (message.email) email.href = "mailto:" + message.email;
 
-        who.append(name, email);
+        who.append(nameRow, email);
 
         const date = document.createElement("span");
         date.className = "message-date";
@@ -930,9 +1033,10 @@ function displayContactMessages() {
         body.className = "message-body";
         body.textContent = message.message || "";
 
-        card.append(top, body);
+        // ACTIONS
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
 
-        // REPLY BUTTON
         if (message.email) {
             const reply = document.createElement("a");
             reply.className = "message-reply";
@@ -940,9 +1044,28 @@ function displayContactMessages() {
             reply.href =
                 "mailto:" + message.email +
                 "?subject=" + encodeURIComponent("Re: Your message to FOUNDIT");
-            card.appendChild(reply);
+            actions.appendChild(reply);
         }
 
+        const readButton = document.createElement("button");
+        readButton.type = "button";
+        readButton.className = "message-read-btn";
+        readButton.textContent = isRead ? "Mark as Unread" : "Mark as Read";
+        readButton.onclick = () => setMessageRead(message.message_id, !isRead);
+        actions.appendChild(readButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "message-delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.onclick = () => askInlineConfirmation(
+            deleteButton,
+            "Click again to permanently delete this message.",
+            () => deleteContactMessage(message.message_id, card, deleteButton)
+        );
+        actions.appendChild(deleteButton);
+
+        card.append(top, body, actions);
         list.appendChild(card);
     });
 }
@@ -977,11 +1100,33 @@ async function loadContactMessages() {
         search.placeholder = "Search by name, email or message...";
         search.addEventListener("input", displayContactMessages);
 
+        const filters = document.createElement("div");
+        filters.className = "message-filters";
+
+        [["all", "All", ""], ["unread", "Unread", "unreadFilterButton"]].forEach(
+            ([value, label, id]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = label;
+                if (id) button.id = id;
+                button.className =
+                    "message-filter" + (value === contactMessageFilter ? " active" : "");
+                button.addEventListener("click", () => {
+                    contactMessageFilter = value;
+                    filters.querySelectorAll("button").forEach(b =>
+                        b.classList.toggle("active", b === button)
+                    );
+                    displayContactMessages();
+                });
+                filters.appendChild(button);
+            }
+        );
+
         const count = document.createElement("span");
         count.id = "contactMessageCount";
         count.className = "message-count";
 
-        toolbar.append(search, count);
+        toolbar.append(search, filters, count);
 
         const list = document.createElement("div");
         list.id = "contactMessageList";
