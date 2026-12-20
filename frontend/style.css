@@ -5879,3 +5879,160 @@ body {
     opacity: 0.6;
     cursor: wait;
 }
+
+
+/* =================================
+   CONTACT MESSAGES (neat cards)
+================================= */
+
+#contactMessages #contactMessagesContainer {
+    display: block;
+    margin-top: 0;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#contactMessages .message-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+#contactMessages .message-toolbar input {
+    flex: 1 1 280px;
+    padding: 11px 14px;
+    border: 1px solid #D8DCD5;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+    min-width: 0;
+    margin: 0;
+}
+
+#contactMessages .message-count {
+    font-size: 13px;
+    color: #7C867E;
+    margin-left: auto;
+}
+
+#contactMessages .message-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#contactMessages .message-card {
+    background: #FFFFFF;
+    border: 1px solid #E1E5DE;
+    border-radius: 13px;
+    padding: 20px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 3px 12px rgba(23, 63, 53, 0.04);
+}
+
+#contactMessages .message-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+#contactMessages .message-avatar {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #173F35;
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+#contactMessages .message-who {
+    min-width: 0;
+    flex: 1;
+}
+
+#contactMessages .message-who h3 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    color: #173F35;
+    overflow-wrap: anywhere;
+}
+
+#contactMessages .message-email {
+    font-size: 13px;
+    color: #7C867E;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+#contactMessages .message-email:hover {
+    color: #173F35;
+    text-decoration: underline;
+}
+
+#contactMessages .message-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #7C867E;
+    text-align: right;
+}
+
+#contactMessages .message-body {
+    margin: 0;
+    background: #FAFAF6;
+    border-radius: 9px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #3F4A43;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#contactMessages .message-reply {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 16px;
+    border: 1px solid #173F35;
+    border-radius: 8px;
+    color: #173F35;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+#contactMessages .message-reply:hover {
+    background: #173F35;
+    color: #FFFFFF;
+}
+
+#contactMessages .message-empty {
+    grid-column: 1 / -1;
+    color: #7C867E;
+    margin: 0;
+}
+
+@media (max-width: 800px) {
+    #contactMessages .message-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #contactMessages .message-top {
+        flex-wrap: wrap;
+    }
+
+    #contactMessages .message-date {
+        width: 100%;
+        text-align: left;
+    }
+}
