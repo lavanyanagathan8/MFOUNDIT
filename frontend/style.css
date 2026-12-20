@@ -6036,3 +6036,114 @@ body {
         text-align: left;
     }
 }
+
+
+/* CONTACT MESSAGES: read / unread / delete */
+#contactMessages .message-filters {
+    display: flex;
+    gap: 6px;
+    background: #EEF0EA;
+    padding: 4px;
+    border-radius: 9px;
+}
+
+#contactMessages .message-filter {
+    border: none;
+    background: transparent;
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #5E6A62;
+    cursor: pointer;
+    margin: 0;
+    box-shadow: none;
+}
+
+#contactMessages .message-filter.active {
+    background: #173F35;
+    color: #FFFFFF;
+}
+
+#contactMessages .message-card {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#contactMessages .message-card.unread {
+    border-left: 4px solid #E6A17E;
+}
+
+#contactMessages .message-card.removing {
+    opacity: 0;
+    transform: scale(0.94);
+    pointer-events: none;
+}
+
+#contactMessages .message-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+#contactMessages .message-name-row h3 {
+    margin: 0;
+}
+
+#contactMessages .message-new {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #F8E9E1;
+    color: #B96F4D;
+}
+
+#contactMessages .message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+}
+
+#contactMessages .message-actions .message-reply {
+    align-self: auto;
+    margin-top: 0;
+}
+
+#contactMessages .message-read-btn,
+#contactMessages .message-delete-btn {
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    background: #FFFFFF;
+    transition: 0.2s ease;
+}
+
+#contactMessages .message-read-btn {
+    border: 1px solid #D8DCD5;
+    color: #5E6A62;
+}
+
+#contactMessages .message-read-btn:hover {
+    background: #EEF0EA;
+}
+
+#contactMessages .message-delete-btn {
+    border: 1px solid #E6B8B0;
+    color: #A94442;
+    margin-left: auto;
+}
+
+#contactMessages .message-delete-btn:hover {
+    background: #A94442;
+    color: #FFFFFF;
+}
+
+#contactMessages .message-delete-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
