@@ -173,9 +173,54 @@ STOP_WORDS = {
     "color", "colour", "one", "my", "a", "an", "in", "on", "of", "at", "is"
 }
 
+# Groups of words that mean the same thing for lost & found matching
+SYNONYM_GROUPS = [
+    ["bag", "backpack", "rucksack", "handbag", "satchel", "tote", "schoolbag", "sack"],
+    ["phone", "mobile", "smartphone", "cellphone", "iphone", "android", "handset"],
+    ["wallet", "purse", "billfold", "cardholder"],
+    ["earphone", "earbud", "headphone", "headset", "airpod", "earpod", "neckband"],
+    ["charger", "adapter", "adaptor", "cable"],
+    ["laptop", "macbook", "chromebook", "computer"],
+    ["bottle", "flask", "tumbler", "thermos", "sipper"],
+    ["umbrella", "brolly"],
+    ["key", "keychain", "keyring", "keybunch"],
+    ["watch", "smartwatch", "wristwatch"],
+    ["glass", "spectacle", "spec", "eyeglass", "sunglass", "eyewear"],
+    ["jacket", "hoodie", "sweater", "sweatshirt", "coat", "jumper", "pullover"],
+    ["calculator", "calc"],
+    ["book", "textbook", "notebook", "copy", "diary"],
+    ["bike", "bicycle", "cycle"],
+    ["pendrive", "usb", "flashdrive", "thumbdrive"],
+    ["powerbank", "battery"],
+    ["lunchbox", "tiffin", "lunch"],
+    ["shoe", "sneaker", "sandal", "slipper", "footwear", "chappal"],
+    ["idcard", "identity", "badge", "lanyard"],
+]
+
+def _stem(word):
+    # very light plural handling: bags -> bag, glasses -> glass
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith("sses"):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+SYNONYM_LOOKUP = {}
+for _group in SYNONYM_GROUPS:
+    for _word in _group:
+        SYNONYM_LOOKUP[_stem(_word)] = _group[0]
+
 def _tokens(text):
     words = re.findall(r"[a-z0-9]+", (text or "").lower())
-    return {w for w in words if len(w) >= 3 and w not in STOP_WORDS}
+    result = set()
+    for w in words:
+        if len(w) < 3 or w in STOP_WORDS:
+            continue
+        stem = _stem(w)
+        result.add(SYNONYM_LOOKUP.get(stem, stem))
+    return result
 
 def match_score(a, b):
     """Return a score for how likely two reports (lost vs found) are the same item.
@@ -1850,6 +1895,42 @@ def contact():
         if db and db.is_connected():
             db.close()
 # ADMIN VIEW CONTACT MESSAGES
+# Make sure ContactMessages has an is_read column (safe to run many times)
+def ensure_contact_read_column():
+    db = None
+    try:
+        db = get_db_connection()
+        cursor = db.cursor()
+        cursor.execute(
+            "ALTER TABLE ContactMessages "
+            "ADD COLUMN is_read TINYINT(1) NOT NULL DEFAULT 0"
+        )
+        db.commit()
+        cursor.close()
+        print("ContactMessages.is_read column added")
+    except mysql.connector.Error as e:
+        # 1060 = column already exists (normal)
+        if e.errno != 1060:
+            print("Could not add is_read column:", e)
+    except Exception as e:
+        print("Could not add is_read column:", e)
+    finally:
+        if db and db.is_connected():
+            db.close()
+
+# Run in the background so a slow table change can never delay or block startup
+threading.Thread(target=ensure_contact_read_column, daemon=True).start()
+
+
+def _require_admin(cursor, user_id):
+    cursor.execute("SELECT role FROM Users WHERE user_id = %s", (user_id,))
+    row = cursor.fetchone()
+    if not row:
+        return False
+    role = row["role"] if isinstance(row, dict) else row[0]
+    return (role or "").lower() == "admin"
+
+
 @app.route("/admin/contact-messages", methods=["GET"])
 def get_contact_messages():
     user_id = request.args.get("user_id")
@@ -1863,33 +1944,111 @@ def get_contact_messages():
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
 
-        # Verify admin
-        cursor.execute(
-            "SELECT role FROM Users WHERE user_id = %s",
-            (user_id,)
-        )
-        admin = cursor.fetchone()
-
-        if not admin or admin["role"].lower() != "admin":
+        if not _require_admin(cursor, user_id):
             return jsonify({"error": "Admin access only"}), 403
 
-        # Fetch contact messages
-        cursor.execute("""
-            SELECT message_id, name, email, message, created_at
-            FROM ContactMessages
-            ORDER BY created_at DESC
-        """)
-
-        messages = cursor.fetchall()
+        try:
+            cursor.execute("""
+                SELECT message_id, name, email, message, created_at, is_read
+                FROM ContactMessages
+                ORDER BY created_at DESC
+            """)
+            messages = cursor.fetchall()
+        except mysql.connector.Error:
+            # is_read column missing: still show the messages
+            cursor.execute("""
+                SELECT message_id, name, email, message, created_at
+                FROM ContactMessages
+                ORDER BY created_at DESC
+            """)
+            messages = cursor.fetchall()
+            for message in messages:
+                message["is_read"] = 0
 
         return jsonify(messages), 200
 
     except Exception as e:
+        print("CONTACT MESSAGES ERROR:", e)
         return jsonify({"error": "Unable to load messages"}), 500
 
     finally:
         if db and db.is_connected():
             db.close()
+
+
+@app.route("/admin/contact-messages/<int:message_id>/read", methods=["PUT"])
+def mark_contact_message_read(message_id):
+    data = request.get_json(silent=True) or {}
+    user_id = data.get("user_id")
+    is_read = 1 if data.get("is_read", True) else 0
+
+    if not user_id:
+        return jsonify({"error": "Login required"}), 401
+
+    db = None
+
+    try:
+        db = get_db_connection()
+        cursor = db.cursor(dictionary=True)
+
+        if not _require_admin(cursor, user_id):
+            return jsonify({"error": "Admin access only"}), 403
+
+        cursor.execute(
+            "UPDATE ContactMessages SET is_read = %s WHERE message_id = %s",
+            (is_read, message_id)
+        )
+        db.commit()
+
+        return jsonify({
+            "message": "Marked as read." if is_read else "Marked as unread."
+        }), 200
+
+    except Exception as e:
+        print("MARK MESSAGE READ ERROR:", e)
+        return jsonify({"error": "Unable to update message"}), 500
+
+    finally:
+        if db and db.is_connected():
+            db.close()
+
+
+@app.route("/admin/contact-messages/<int:message_id>", methods=["DELETE"])
+def delete_contact_message(message_id):
+    data = request.get_json(silent=True) or {}
+    user_id = data.get("user_id") or request.args.get("user_id")
+
+    if not user_id:
+        return jsonify({"error": "Login required"}), 401
+
+    db = None
+
+    try:
+        db = get_db_connection()
+        cursor = db.cursor(dictionary=True)
+
+        if not _require_admin(cursor, user_id):
+            return jsonify({"error": "Admin access only"}), 403
+
+        cursor.execute(
+            "DELETE FROM ContactMessages WHERE message_id = %s",
+            (message_id,)
+        )
+        db.commit()
+
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Message not found"}), 404
+
+        return jsonify({"message": "Message deleted."}), 200
+
+    except Exception as e:
+        print("DELETE MESSAGE ERROR:", e)
+        return jsonify({"error": "Unable to delete message"}), 500
+
+    finally:
+        if db and db.is_connected():
+            db.close()
+
 # SERVE UPLOADED IMAGES
 @app.route("/uploads/<path:filename>")
 def uploaded_file(filename):
